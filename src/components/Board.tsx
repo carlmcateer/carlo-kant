@@ -1,31 +1,88 @@
+import { useEffect, useRef, useState } from "react";
 import { Chessboard } from "react-chessboard";
+import { legalTargets, type Side, type Squares } from "../chess/positions";
 
 type Props = {
   fen: string;
-  side: "white" | "black";
-  lastMove?: { from: string; to: string };
+  side: Side;
+  lastMove?: Squares;
+  arrow?: Squares;
+  /** Squares to highlight as a hint. */
+  hints?: string[];
+  /** Leave out to make the board view-only. Returns true if the piece should stay where it was put. */
+  onMove?: (from: string, to: string) => boolean;
 };
 
-const lastMoveStyle = { backgroundColor: "var(--board-last-move)" };
+const fill = (color: string) => ({ backgroundColor: `var(--board-${color})` });
+const target = { backgroundImage: "radial-gradient(circle, var(--board-target) 24%, transparent 26%)" };
 
-/** The only component that knows about react-chessboard. */
-export function Board({ fen, side, lastMove }: Props) {
+function squareAt({ x, y }: { x: number; y: number }): string | null {
+  const square = document.elementsFromPoint(x, y).find((el) => el instanceof HTMLElement && el.dataset.square);
+  return (square as HTMLElement | undefined)?.dataset.square ?? null;
+}
+
+/** The only component that knows about react-chessboard. Takes both drags and taps. */
+export function Board({ fen, side, lastMove, arrow, hints = [], onMove }: Props) {
+  const [selection, setSelection] = useState<{ fen: string; square: string } | null>(null);
+  // After a quick drag the library can report a square the piece only passed over,
+  // so note where the finger or mouse really let go.
+  const release = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    const onPointerUp = (e: PointerEvent) => {
+      release.current = { x: e.clientX, y: e.clientY };
+    };
+    window.addEventListener("pointerup", onPointerUp, true);
+    return () => window.removeEventListener("pointerup", onPointerUp, true);
+  }, []);
+
+  // A selection only holds for the position it was made in.
+  const selected = onMove && selection?.fen === fen ? selection.square : null;
+  const targets = selected ? legalTargets(fen, selected) : [];
+  const isMine = (piece: { pieceType: string } | null) => piece?.pieceType[0] === side[0];
+
+  const squareStyles: Record<string, React.CSSProperties> = {};
+  if (lastMove) squareStyles[lastMove.from] = squareStyles[lastMove.to] = fill("last-move");
+  for (const square of hints) squareStyles[square] = fill("hint");
+  if (selected) squareStyles[selected] = fill("selected");
+  for (const square of targets) squareStyles[square] = { ...squareStyles[square], ...target };
+
   return (
     <Chessboard
       options={{
         id: "board",
         position: fen,
         boardOrientation: side,
-        allowDragging: false,
+        allowDragging: onMove !== undefined,
+        allowDragOffBoard: false,
+        // A finger never stays perfectly still, so small movements still count as a tap.
+        dragActivationDistance: 8,
         allowDrawingArrows: false,
         animationDurationInMs: 200,
-        lightSquareStyle: { backgroundColor: "var(--board-light)" },
-        darkSquareStyle: { backgroundColor: "var(--board-dark)" },
+        lightSquareStyle: fill("light"),
+        darkSquareStyle: fill("dark"),
         lightSquareNotationStyle: { color: "var(--board-ink)" },
         darkSquareNotationStyle: { color: "var(--board-ink)" },
-        squareStyles: lastMove
-          ? { [lastMove.from]: lastMoveStyle, [lastMove.to]: lastMoveStyle }
-          : {},
+        squareStyles,
+        arrows: arrow ? [{ startSquare: arrow.from, endSquare: arrow.to, color: "#1f5fd0" }] : [],
+        canDragPiece: ({ piece }) => isMine(piece),
+        onPieceDrag: () => {
+          release.current = null;
+          setSelection(null);
+        },
+        onPieceDrop: ({ sourceSquare, targetSquare }) => {
+          // Dragging with the keyboard has no release point.
+          const to = release.current ? squareAt(release.current) : targetSquare;
+          return to !== null && to !== sourceSquare && (onMove?.(sourceSquare, to) ?? false);
+        },
+        onSquareClick: ({ piece, square }) => {
+          if (!onMove) return;
+          if (selected && targets.includes(square)) {
+            setSelection(null);
+            onMove(selected, square);
+          } else {
+            setSelection(isMine(piece) && square !== selected ? { fen, square } : null);
+          }
+        },
       }}
     />
   );

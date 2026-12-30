@@ -1,0 +1,163 @@
+import { useState } from "react";
+import { Bar } from "../components/Bar";
+import { Board } from "../components/Board";
+import { toSan, type BookMove } from "../chess/positions";
+import { book } from "../data";
+import { store, useProgress } from "../progress/store";
+import { gradeCard, gradeFor, type Grade } from "../review/cards";
+import { dueCards, judge, pickNext, reviewCards, type ReviewCard } from "../review/queue";
+import { useNow } from "../useNow";
+
+function pick(): ReviewCard | null {
+  return pickNext(dueCards(store.get(), book, new Date()));
+}
+
+function timeUntil(date: Date, now: Date): string {
+  const minutes = Math.max(1, Math.ceil((date.getTime() - now.getTime()) / 60_000));
+  const format = new Intl.RelativeTimeFormat("en", { numeric: "always" });
+  if (minutes < 60) return format.format(minutes, "minute");
+  if (minutes < 60 * 24) return format.format(Math.round(minutes / 60), "hour");
+  return format.format(Math.round(minutes / 60 / 24), "day");
+}
+
+export function Review() {
+  const progress = useProgress();
+  const now = useNow();
+  const [current, setCurrent] = useState(pick);
+  const [round, setRound] = useState(0);
+  const due = dueCards(progress, book, now).length;
+
+  function next() {
+    setCurrent(pick());
+    setRound(round + 1);
+  }
+
+  if (current) return <Question key={round} question={current} due={due} onNext={next} />;
+
+  const upcoming = reviewCards(progress, book)[0];
+  return (
+    <main className="page">
+      <Bar back="#/" backLabel="Home" title="Review" />
+      {due > 0 ? (
+        <>
+          <p>{due === 1 ? "A position is" : `${due} positions are`} ready to review.</p>
+          <div className="actions">
+            <button type="button" className="primary" onClick={next}>
+              Keep going ({due} due)
+            </button>
+          </div>
+        </>
+      ) : upcoming ? (
+        <p>All caught up. Your next review is {timeUntil(new Date(upcoming.card.dueAt), now)}.</p>
+      ) : (
+        <p>Nothing to review yet. Once you learn a line, its positions appear here.</p>
+      )}
+    </main>
+  );
+}
+
+type QuestionProps = { question: ReviewCard; due: number; onNext: () => void };
+
+function Question({ question, due, onNext }: QuestionProps) {
+  const { position, accepted } = question;
+  const [hint, setHint] = useState(0);
+  const [wrong, setWrong] = useState<string | null>(null);
+  const [otherLine, setOtherLine] = useState<BookMove | null>(null);
+  const [solved, setSolved] = useState<BookMove | null>(null);
+  const answer = accepted[0]!;
+
+  function save(grade: Grade) {
+    store.update((p) => {
+      const card = p.cards[position.id];
+      // The card is gone if progress was reset or replaced in another tab.
+      if (!card) return p;
+      return { ...p, cards: { ...p.cards, [position.id]: gradeCard(card, grade, new Date()) } };
+    });
+  }
+
+  function onMove(from: string, to: string): boolean {
+    const san = toSan(position.fen, from, to, answer.san);
+    if (san === null) return false;
+    const verdict = judge(question, san);
+    if (verdict.kind === "correct") {
+      if (wrong === null) save(gradeFor({ wrong: false, hinted: hint > 0 }));
+      setSolved(verdict.move);
+      return true;
+    }
+    if (wrong !== null) return false;
+    if (verdict.kind === "other-line") {
+      setOtherLine(verdict.move);
+    } else {
+      save(gradeFor({ wrong: true, hinted: hint > 0 }));
+      setOtherLine(null);
+      setWrong(san);
+    }
+    return false;
+  }
+
+  return (
+    <main className="trainer">
+      <Bar back="#/" backLabel="Home" title="Review" detail={`${position.openingName} · ${due} due`} />
+      <div className="board">
+        <Board
+          fen={solved?.fen ?? position.fen}
+          side={position.side}
+          lastMove={solved ?? position.lastMove}
+          arrow={wrong !== null && !solved ? answer : undefined}
+          hints={solved ? [] : [answer.from, answer.to].slice(0, hint)}
+          onMove={solved ? undefined : onMove}
+        />
+      </div>
+      <section className="panel">
+        <div className="note" aria-live="polite">
+          {solved ? (
+            <>
+              <h2 className={wrong === null ? "good" : undefined}>
+                {wrong === null ? `Correct: ${solved.san}` : solved.san}
+              </h2>
+              <p>{solved.note}</p>
+              {wrong !== null && <p className="muted">You will see this position again soon.</p>}
+            </>
+          ) : wrong !== null ? (
+            <>
+              <h2 className="bad">Not {wrong}</h2>
+              <p>
+                Play <strong>{answer.san}</strong>. {answer.note}
+              </p>
+            </>
+          ) : otherLine ? (
+            <>
+              <h2>Right move, different line</h2>
+              <p>
+                {otherLine.san} belongs to the {otherLine.lineName}, which you have not learned yet. Try again. This does
+                not count as a mistake.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2>Your move</h2>
+              <p>
+                {hint === 0
+                  ? `You play ${position.side === "white" ? "White" : "Black"}. Find the move from your lines.`
+                  : hint === 1
+                    ? "Move the highlighted piece."
+                    : "Move it to the highlighted square."}
+              </p>
+            </>
+          )}
+        </div>
+        <div className="controls">
+          {solved ? (
+            <button type="button" className="primary" onClick={onNext}>
+              Next
+            </button>
+          ) : (
+            <button type="button" onClick={() => setHint(hint + 1)} disabled={wrong !== null || hint === 2}>
+              Hint
+            </button>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}

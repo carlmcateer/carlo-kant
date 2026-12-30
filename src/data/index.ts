@@ -1,6 +1,16 @@
-import type { Opening } from "./types";
+import type { Line, Opening } from "./types";
+import { buildBook } from "../chess/positions";
 import { italian } from "./openings/italian";
 import { caroKann } from "./openings/caro-kann";
 import { kingsIndian } from "./openings/kings-indian";
 
 export const openings: Opening[] = [italian, caroKann, kingsIndian];
+
+export const book = buildBook(openings);
+
+export function findLine(lineId: string): { opening: Opening; line: Line } | undefined {
+  for (const opening of openings) {
+    const line = opening.lines.find((l) => l.id === lineId);
+    if (line) return { opening, line };
+  }
+}

@@ -1,0 +1,113 @@
+import { useState } from "react";
+import { Bar } from "../components/Bar";
+import { emptyProgress, parseProgress, type Progress } from "../progress/progress";
+import { store, useProgress } from "../progress/store";
+
+function download(progress: Progress) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(progress, null, 2)], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `caro-cant-${new Date().toISOString().slice(0, 10)}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+const learnedCount = (p: Progress) => Object.values(p.lines).filter((line) => line.learned).length;
+const lines = (count: number) => `${count} learned ${count === 1 ? "line" : "lines"}`;
+
+export function Settings() {
+  const progress = useProgress();
+  const [pending, setPending] = useState<{ kind: "import"; progress: Progress } | { kind: "reset" } | null>(null);
+  const [message, setMessage] = useState<{ text: string; bad?: boolean } | null>(null);
+
+  async function choose(file: File | undefined) {
+    if (!file) return;
+    setPending(null);
+    setMessage(null);
+    try {
+      setPending({ kind: "import", progress: parseProgress(await file.text()) });
+    } catch (error) {
+      setMessage({ text: `${(error as Error).message} Nothing was changed.`, bad: true });
+    }
+  }
+
+  function confirm() {
+    if (!pending) return;
+    const next = pending.kind === "import" ? pending.progress : emptyProgress();
+    store.update(() => next);
+    setMessage({ text: pending.kind === "import" ? "Progress imported." : "Progress reset." });
+    setPending(null);
+  }
+
+  return (
+    <main className="page">
+      <Bar back="#/" backLabel="Home" title="Settings" />
+
+      <label className="row switch">
+        <input
+          type="checkbox"
+          checked={progress.settings.unlockAll}
+          onChange={(e) => {
+            const unlockAll = e.target.checked;
+            store.update((p) => ({ ...p, settings: { ...p.settings, unlockAll } }));
+          }}
+        />
+        <span>
+          <strong>Unlock all lines</strong>
+          <span>Play any line without learning the main line first.</span>
+        </span>
+      </label>
+
+      <h2>Your progress</h2>
+      <p>Progress is saved in this browser only. Export it to keep a copy or move it to another device.</p>
+      <div className="actions">
+        <button type="button" onClick={() => download(progress)}>
+          Export progress
+        </button>
+        <label className="button">
+          Import progress
+          <input
+            type="file"
+            accept=".json,application/json"
+            className="visually-hidden"
+            onChange={(e) => {
+              void choose(e.target.files?.[0]);
+              e.target.value = ""; // so the same file can be chosen again
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          className="danger"
+          onClick={() => {
+            setMessage(null);
+            setPending({ kind: "reset" });
+          }}
+        >
+          Reset progress
+        </button>
+      </div>
+
+      <div aria-live="polite">
+        {pending && (
+          <section className="confirm">
+            <p>
+              {pending.kind === "import"
+                ? `Replace your progress (${lines(learnedCount(progress))}) with this file (${lines(learnedCount(pending.progress))})?`
+                : `Delete all your progress (${lines(learnedCount(progress))}) and settings? This cannot be undone.`}
+            </p>
+            <div className="controls">
+              <button type="button" onClick={() => setPending(null)}>
+                Cancel
+              </button>
+              <button type="button" className={pending.kind === "reset" ? "danger" : "primary"} onClick={confirm}>
+                {pending.kind === "import" ? "Replace" : "Delete"}
+              </button>
+            </div>
+          </section>
+        )}
+        {message && <p className={message.bad ? "message bad" : "message"}>{message.text}</p>}
+      </div>
+    </main>
+  );
+}

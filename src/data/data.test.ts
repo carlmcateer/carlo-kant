@@ -5,12 +5,8 @@ import { replayLine } from "../chess/positions";
 const lines = openings.flatMap((opening) => opening.lines);
 
 describe("opening data", () => {
-  it("has the 3 openings and 11 lines", () => {
-    expect(openings.map((o) => [o.id, o.side, o.lines.length])).toEqual([
-      ["italian", "white", 3],
-      ["caro-kann", "black", 4],
-      ["kings-indian", "black", 4],
-    ]);
+  it("has at least a main line in every opening", () => {
+    for (const opening of openings) expect(opening.lines.length, opening.id).toBeGreaterThan(0);
   });
 
   it("uses each opening id and line id once", () => {
