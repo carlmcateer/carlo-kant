@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { book } from "../data";
 import { addMissingCards, emptyProgress, parseProgress, type Progress } from "./progress";
 
+// The app was once called Caro-Cant. These keys keep that name, because changing them would lose saved progress.
 export const STORAGE_KEY = "caro-cant-progress-v2";
 /** Version 1 used this key. It is read once and left alone, so a tab still running the old app cannot clash. */
 export const OLD_STORAGE_KEY = "caro-cant-progress";

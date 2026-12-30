@@ -4,8 +4,16 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f5f1" />
+    <script>
+      // Before anything is drawn, so that a dark look never flashes white.
+      try {
+        const { mode } = JSON.parse(localStorage.getItem("carlo-kant-look"));
+        if (mode === "light" || mode === "dark") document.documentElement.style.colorScheme = mode;
+      } catch {}
+    </script>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>" />
-    <title>Caro-Cant</title>
+    <title>Carlo Kant</title>
   </head>
   <body>
     <div id="root"></div>

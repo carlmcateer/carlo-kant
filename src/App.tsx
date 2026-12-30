@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { Bar } from "./components/Bar";
+import { Carlo } from "./teacher/Carlo";
 import { findLine, openings } from "./data";
 import { lineStatus } from "./progress/progress";
 import { useCanSave, useProgress } from "./progress/store";
@@ -51,7 +52,9 @@ function Screen({ hash }: { hash: string }) {
       return (
         <main className="page">
           <Bar back={`#/opening/${opening.id}`} backLabel={opening.name} title={line.name} />
-          <p>This line is locked. Learn the {opening.lines[0]!.name} first, or unlock all lines in Settings.</p>
+          <Carlo className="big" says={line.id}>
+            <p>Not yet. Learn the {opening.lines[0]!.name} first, or unlock all lines in Settings.</p>
+          </Carlo>
         </main>
       );
     }

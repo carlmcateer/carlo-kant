@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useReducer, type ReactNode } from "react";
 import { Bar } from "../components/Bar";
 import { Board } from "../components/Board";
+import { Confetti } from "../components/Confetti";
 import { MoveList } from "../components/MoveList";
-import { START_FEN, moveLabel, toSan } from "../chess/positions";
+import { Carlo } from "../teacher/Carlo";
+import { wellDone } from "../teacher/lines";
+import type { Mood } from "../teacher/sprite";
+import { useMotion } from "../theme/look";
+import { START_FEN, isMyMove, moveLabel, toSan } from "../chess/positions";
 import { book } from "../data";
 import type { Line, Opening } from "../data/types";
 import { isLearned, learnedMoves, lineStatus, recordLine } from "../progress/progress";
@@ -26,6 +31,7 @@ type Props = { opening: Opening; line: Line; fromStart: boolean };
 
 export function Trainer({ opening, line, fromStart }: Props) {
   const progress = useProgress();
+  const moving = useMotion();
   const learned = isLearned(progress, line);
   const lesson = useMemo(() => createLesson(line, opening.side, book), [line, opening]);
   const [session, dispatch] = useReducer(
@@ -93,17 +99,16 @@ export function Trainer({ opening, line, fromStart }: Props) {
     const isLast = session.phase === lesson.phases.length - 1;
     if (!isLast) {
       const upcoming = lesson.phases[session.phase + 1]!;
-      const [message, label] =
-        upcoming.kind === "memory" && !upcoming.replay
-          ? ["Now play the same moves without the arrows.", "Play from memory"]
-          : upcoming.kind === "memory"
-            ? ["Now put the parts together and play from move 1.", "Play from move 1"]
-            : ["Next, watch the moves that follow.", `Watch part ${upcoming.chunk + 1}`];
+      const label =
+        upcoming.kind === "watch"
+          ? `Watch part ${upcoming.chunk + 1}`
+          : upcoming.replay
+            ? "Play from move 1"
+            : "Play from memory";
       text = (
         <>
-          <h2>{clean ? "Well played" : "Done"}</h2>
-          <p>{message}</p>
-          <p className="muted">
+          <h2>{wellDone(clean, session.phase)}</h2>
+          <p>
             {moveLabel(ply - 1, last!.san)}: {note(ply - 1)}
           </p>
         </>
@@ -118,13 +123,13 @@ export function Trainer({ opening, line, fromStart }: Props) {
       const following = opening.lines.find((l) => lineStatus(progress, opening, l) === "learning");
       text = (
         <>
-          <h2 className={clean ? "good" : undefined}>{clean ? "Line learned" : "Nearly there"}</h2>
+          <h2 className={clean ? "good" : undefined}>{clean ? "Bravo! Line learned." : "Nearly there."}</h2>
           {clean ? (
             <>
               <p>
                 <strong>What next?</strong> {line.planAfter}
               </p>
-              <p className="muted">Its positions are now in Review.</p>
+              <p className="muted">I've added its positions to Review.</p>
             </>
           ) : (
             <p>
@@ -146,15 +151,19 @@ export function Trainer({ opening, line, fromStart }: Props) {
       );
     }
   } else if (!playing) {
-    text = last ? (
+    text = last && ply > phase.from ? (
       <>
         <h2>{moveLabel(ply - 1, last.san)}</h2>
         <p>{note(ply - 1)}</p>
       </>
     ) : (
       <>
-        <h2>{line.name}</h2>
-        <p>{opening.summary}</p>
+        <h2>{phase.chunk === 0 ? line.name : `Part ${phase.chunk + 1}`}</h2>
+        <p>
+          {phase.chunk === 0
+            ? "Watch me play the first moves. Then it's your turn."
+            : `We carry on after ${moveLabel(ply - 1, last!.san)}. Watch the next moves, then it's your turn.`}
+        </p>
       </>
     );
     controls = (
@@ -167,7 +176,7 @@ export function Trainer({ opening, line, fromStart }: Props) {
     if (wrong) {
       text = (
         <>
-          <h2 className="bad">Not {feedback.played}</h2>
+          <h2 className="bad">Not {feedback.played}.</h2>
           <p>
             Play <strong>{next!.san}</strong>. {note(ply)}
           </p>
@@ -176,7 +185,7 @@ export function Trainer({ opening, line, fromStart }: Props) {
     } else if (feedback?.kind === "other-line") {
       text = (
         <>
-          <h2>Right move, different line</h2>
+          <h2>Right move, different line.</h2>
           <p>
             {feedback.played} belongs to the {feedback.source}. Find the move for the {line.name}. This does not count
             as a mistake.
@@ -194,8 +203,13 @@ export function Trainer({ opening, line, fromStart }: Props) {
       // From memory, or waiting for the opponent: explain only moves that have been played.
       text = (
         <>
-          <h2>{myTurn ? "Your move" : last ? moveLabel(ply - 1, last.san) : "Your opponent starts"}</h2>
-          {hint > 0 && <p>{hint === 1 ? "Move the highlighted piece." : "Move it to the highlighted square."}</p>}
+          <h2>
+            {!myTurn
+              ? last
+                ? moveLabel(ply - 1, last.san)
+                : "Your opponent starts"
+              : ["Your move", "Move this piece.", "Move it here."][hint]}
+          </h2>
           {last && (
             <p className={myTurn ? "muted" : undefined}>
               {myTurn && `${moveLabel(ply - 1, last.san)}: `}
@@ -214,23 +228,37 @@ export function Trainer({ opening, line, fromStart }: Props) {
     );
   }
 
+  const mood: Mood =
+    wrong || (done && playing && !clean && phase.fullRun)
+      ? "oops"
+      : feedback || hint > 0
+        ? "think"
+        : playing && (done || (ply > phase.from && !myTurn))
+          ? "happy"
+          : "calm";
+  const justPlayed = playing && last && ply > phase.from && isMyMove(opening.side, ply - 1);
+
   return (
-    <main className="trainer">
+    <main className={lineFinished ? "trainer finished" : "trainer"}>
       <Bar back={`#/opening/${opening.id}`} backLabel={opening.name} title={line.name} detail={detail} />
-      <div className="board">
+      <div className={wrong ? "board shake" : "board"}>
         <Board
           fen={last?.fen ?? START_FEN}
           side={opening.side}
           lastMove={last}
           arrow={showArrow ? next : undefined}
           hints={hints}
+          praise={justPlayed ? last.to : undefined}
           onMove={playing && myTurn ? onMove : undefined}
         />
+        {lineFinished && moving && <Confetti />}
       </div>
       <section className="panel">
         <MoveList sans={lesson.steps.slice(0, ply).map((step) => step.san)} />
-        <div className="note" aria-live="polite">
-          {text}
+        <div className="note">
+          <Carlo mood={mood} says={`${session.phase} ${ply} ${feedback?.kind} ${hint} ${myTurn}`}>
+            {text}
+          </Carlo>
         </div>
         <div className="controls">{controls}</div>
       </section>

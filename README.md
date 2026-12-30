@@ -1,6 +1,6 @@
-# Caro-Cant
+# Carlo Kant
 
-A chess opening trainer for your phone: https://carlmcateer.github.io/caro-cant/
+A chess opening trainer for your phone: https://carlmcateer.github.io/carlo-kant/
 
 It plays you a line move by move, has you play it with arrows, then from memory. Learned lines come back for review
 on a spaced schedule. Progress is saved in your browser. Use Settings to export it or move it to another device.
@@ -44,3 +44,9 @@ Nothing else needs changing. Run `npm test` to check your work: it replays every
 notes and repeated ids.
 
 To add an opening, copy one of the files, then add it to the list in `src/data/index.ts`.
+
+## Change the look
+
+- Palettes are data too, in `src/theme/palettes.ts`. `npm test` checks each one for contrast, so a palette that is hard to read fails.
+- Carlo Kant is drawn as a small grid of letters in `src/teacher/sprite.ts`. What he says between moves is in `src/teacher/lines.ts`, and what he says about each move is that move's note in the opening's data file.
+- Everything that moves is at the end of `src/styles.css`, and is turned off by the Animations setting or by the device's "reduce motion" setting.

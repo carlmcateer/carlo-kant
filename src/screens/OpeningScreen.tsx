@@ -1,4 +1,6 @@
 import { Bar } from "../components/Bar";
+import { MiniBoard } from "../components/MiniBoard";
+import { Carlo } from "../teacher/Carlo";
 import type { Opening } from "../data/types";
 import { isMyMove } from "../chess/positions";
 import { learnedMoves, lineStatus } from "../progress/progress";
@@ -17,13 +19,16 @@ export function OpeningScreen({ opening }: { opening: Opening }) {
         title={opening.name}
         detail={`You play ${opening.side === "white" ? "White" : "Black"}`}
       />
-      <p>{opening.summary}</p>
+      <Carlo className="big" says={opening.id}>
+        <p>{opening.summary}</p>
+      </Carlo>
       <ul className="list">
         {opening.lines.map((line) => {
           const status = lineStatus(progress, opening, line);
           if (status === "locked") {
             return (
-              <li key={line.id} className="row locked">
+              <li key={line.id} className="row pictured locked">
+                <MiniBoard line={line} side={opening.side} />
                 <strong>{line.name}</strong>
                 <span>Locked. Learn the {main.name} first.</span>
               </li>
@@ -36,7 +41,8 @@ export function OpeningScreen({ opening }: { opening: Opening }) {
           const added = line.moves.filter((_, i) => i >= learned && isMyMove(opening.side, i)).length;
           return (
             <li key={line.id}>
-              <a className="row" href={`#/line/${line.id}`}>
+              <a className="row pictured" href={`#/line/${line.id}`}>
+                <MiniBoard line={line} side={opening.side} />
                 <strong>{line.name}</strong>
                 {status === "learned" ? (
                   <span className="learned">Learned. Tap to play it from memory.</span>

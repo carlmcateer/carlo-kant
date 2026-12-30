@@ -128,7 +128,7 @@ function linesFromVersion1(lines: unknown): Record<string, LineProgress> | null 
 
 /** Reads saved or imported progress. Throws an error the user can read if it is not usable. */
 export function parseProgress(text: string): Progress {
-  const damaged = new Error("This file is not Caro-Cant progress, or it is damaged.");
+  const damaged = new Error("This file is not Carlo Kant progress, or it is damaged.");
   let data: unknown;
   try {
     data = JSON.parse(text);

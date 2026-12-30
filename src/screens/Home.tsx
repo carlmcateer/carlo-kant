@@ -1,7 +1,10 @@
+import { MiniBoard } from "../components/MiniBoard";
 import { book, openings } from "../data";
 import { isLearned, lineToContinue } from "../progress/progress";
 import { useProgress } from "../progress/store";
 import { dueCards } from "../review/queue";
+import { Carlo } from "../teacher/Carlo";
+import { greeting } from "../teacher/lines";
 import { useNow } from "../useNow";
 
 export function Home() {
@@ -10,12 +13,19 @@ export function Home() {
   const next = lineToContinue(progress, openings);
   const started = next && progress.lines[next.line.id];
 
+  const hello = greeting({ started: Object.keys(progress.lines).length > 0, due, next: next?.line.name ?? null });
+
   return (
     <main className="page">
       <header className="title">
-        <h1>Caro-Cant</h1>
+        <h1>Carlo Kant</h1>
         <a href="#/settings">Settings</a>
       </header>
+
+      <Carlo className="big" says={hello.text}>
+        <h2>{hello.title}</h2>
+        <p>{hello.text}</p>
+      </Carlo>
 
       <div className="actions">
         {next && (
@@ -37,7 +47,8 @@ export function Home() {
           const learned = opening.lines.filter((line) => isLearned(progress, line)).length;
           return (
             <li key={opening.id}>
-              <a className="row" href={`#/opening/${opening.id}`}>
+              <a className="row pictured" href={`#/opening/${opening.id}`}>
+                <MiniBoard line={opening.lines[0]!} side={opening.side} />
                 <strong>{opening.name}</strong>
                 <span>You play {opening.side === "white" ? "White" : "Black"}</span>
                 <progress value={learned} max={opening.lines.length} aria-label={`${opening.name} progress`} />

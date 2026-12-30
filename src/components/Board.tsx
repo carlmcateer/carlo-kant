@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Chessboard } from "react-chessboard";
+import { Chessboard, defaultAlphaNotationStyle, defaultArrowOptions, defaultNumericNotationStyle } from "react-chessboard";
+import { ARROW_OPACITY, palettes } from "../theme/palettes";
+import { useLook, useMotion } from "../theme/look";
 import { hasPiece, legalTargets, type Side, type Squares } from "../chess/positions";
 
 type Props = {
@@ -9,6 +11,8 @@ type Props = {
   arrow?: Squares;
   /** Squares to highlight as a hint. */
   hints?: string[];
+  /** A square to light up briefly, after a correct move. */
+  praise?: string;
   /** Leave out to make the board view-only. Returns true if the piece should stay where it was put. */
   onMove?: (from: string, to: string) => boolean;
 };
@@ -22,7 +26,10 @@ function squareAt({ x, y }: { x: number; y: number }): string | null {
 }
 
 /** The only component that knows about react-chessboard. Takes both drags and taps. */
-export function Board({ fen, side, lastMove, arrow, hints = [], onMove }: Props) {
+export function Board({ fen, side, lastMove, arrow, hints = [], praise, onMove }: Props) {
+  const moving = useMotion();
+  const { palette } = useLook();
+  const arrowColour = palettes.find((p) => p.id === palette)!.board.arrow;
   const [selection, setSelection] = useState<{ fen: string; square: string } | null>(null);
   // After a quick drag the library can report a square the piece only passed over,
   // so note where the finger or mouse really let go.
@@ -42,6 +49,7 @@ export function Board({ fen, side, lastMove, arrow, hints = [], onMove }: Props)
   const squareStyles: Record<string, React.CSSProperties> = {};
   if (lastMove) squareStyles[lastMove.from] = squareStyles[lastMove.to] = fill("last-move");
   for (const square of hints) squareStyles[square] = fill("hint");
+  if (praise && moving) squareStyles[praise] = { ...squareStyles[praise], animation: "praise 600ms ease-out" };
   if (selected) squareStyles[selected] = fill("selected");
   for (const square of targets) squareStyles[square] = { ...squareStyles[square], ...target };
 
@@ -56,13 +64,17 @@ export function Board({ fen, side, lastMove, arrow, hints = [], onMove }: Props)
         // A finger never stays perfectly still, so small movements still count as a tap.
         dragActivationDistance: 8,
         allowDrawingArrows: false,
-        animationDurationInMs: 200,
+        animationDurationInMs: moving ? 200 : 0,
+        // Starts beside the piece rather than on top of it.
+        arrowOptions: { ...defaultArrowOptions, opacity: ARROW_OPACITY, arrowStartOffset: 0.35 },
         lightSquareStyle: fill("light"),
         darkSquareStyle: fill("dark"),
         lightSquareNotationStyle: { color: "var(--board-ink)" },
         darkSquareNotationStyle: { color: "var(--board-ink)" },
+        alphaNotationStyle: { ...defaultAlphaNotationStyle, right: 2, bottom: 1, lineHeight: 1 },
+        numericNotationStyle: { ...defaultNumericNotationStyle, left: 2, top: 1, lineHeight: 1 },
         squareStyles,
-        arrows: arrow ? [{ startSquare: arrow.from, endSquare: arrow.to, color: "#1f5fd0" }] : [],
+        arrows: arrow ? [{ startSquare: arrow.from, endSquare: arrow.to, color: arrowColour }] : [],
         canDragPiece: ({ piece }) => piece.pieceType[0] === side[0],
         onPieceDrag: () => {
           release.current = null;

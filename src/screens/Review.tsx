@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bar } from "../components/Bar";
 import { Board } from "../components/Board";
+import { Carlo } from "../teacher/Carlo";
 import { moveSource, toSan, type BookMove } from "../chess/positions";
 import { book } from "../data";
 import { store, useProgress } from "../progress/store";
@@ -38,19 +39,21 @@ export function Review() {
   return (
     <main className="page">
       <Bar back="#/" backLabel="Home" title="Review" />
-      {due > 0 ? (
-        <>
+      <Carlo className="big" says={due} mood={due > 0 || !upcoming ? "calm" : "happy"}>
+        {due > 0 ? (
           <p>{due === 1 ? "A position is" : `${due} positions are`} ready to review.</p>
-          <div className="actions">
-            <button type="button" className="primary" onClick={next}>
-              Keep going ({due} due)
-            </button>
-          </div>
-        </>
-      ) : upcoming ? (
-        <p>All caught up. Your next review is {timeUntil(new Date(upcoming.card.dueAt), now)}.</p>
-      ) : (
-        <p>Nothing to review yet. Once you learn a line, its positions appear here.</p>
+        ) : upcoming ? (
+          <p>All caught up. Your next review is {timeUntil(new Date(upcoming.card.dueAt), now)}.</p>
+        ) : (
+          <p>Nothing to review yet. Once you learn a line, I'll ask you about it here.</p>
+        )}
+      </Carlo>
+      {due > 0 && (
+        <div className="actions">
+          <button type="button" className="primary" onClick={next}>
+            Keep going ({due} due)
+          </button>
+        </div>
       )}
     </main>
   );
@@ -100,53 +103,59 @@ function Question({ question, due, onNext }: QuestionProps) {
   return (
     <main className="trainer">
       <Bar back="#/" backLabel="Home" title="Review" detail={`${openingNames.join(" or ")} · ${due} due`} />
-      <div className="board">
+      <div className={wrong !== null && !solved ? "board shake" : "board"}>
         <Board
           fen={solved?.fen ?? position.fen}
           side={position.side}
           lastMove={solved ?? position.lastMove}
           arrow={wrong !== null && !solved ? answer : undefined}
           hints={solved ? [] : [answer.from, answer.to].slice(0, hint)}
+          praise={solved?.to}
           onMove={solved ? undefined : onMove}
         />
       </div>
       <section className="panel">
-        <div className="note" aria-live="polite">
-          {solved ? (
-            <>
-              <h2 className={wrong === null ? "good" : undefined}>
-                {wrong === null ? `Correct: ${solved.san}` : solved.san}
-              </h2>
-              <p>{solved.note}</p>
-              {wrong !== null && <p className="muted">You will see this position again soon.</p>}
-            </>
-          ) : wrong !== null ? (
-            <>
-              <h2 className="bad">Not {wrong}</h2>
-              <p>
-                Play <strong>{answer.san}</strong>. {answer.note}
-              </p>
-            </>
-          ) : otherLine ? (
-            <>
-              <h2>Right move, different line</h2>
-              <p>
-                {otherLine.san} belongs to the {moveSource(otherLine, openingNames)}, which you have not learned yet. Try again. This does
-                not count as a mistake.
-              </p>
-            </>
-          ) : (
-            <>
-              <h2>Your move</h2>
-              <p>
-                {hint === 0
-                  ? `You play ${position.side === "white" ? "White" : "Black"}. ${severalAnswers ? "Your lines have more than one right move here." : "Find the move from your lines."}`
-                  : hint === 1
-                    ? "Move the highlighted piece."
-                    : "Move it to the highlighted square."}
-              </p>
-            </>
-          )}
+        <div className="note">
+          <Carlo
+            mood={solved ? "happy" : wrong !== null ? "oops" : otherLine || hint > 0 ? "think" : "calm"}
+            says={`${solved?.san} ${wrong} ${otherLine?.san} ${hint}`}
+          >
+            {solved ? (
+              <>
+                <h2 className={wrong === null ? "good" : undefined}>
+                  {wrong === null ? `Correct: ${solved.san}.` : `${solved.san}.`}
+                </h2>
+                <p>{solved.note}</p>
+                {wrong !== null && <p className="muted">I'll ask you this one again soon.</p>}
+              </>
+            ) : wrong !== null ? (
+              <>
+                <h2 className="bad">Not {wrong}.</h2>
+                <p>
+                  Play <strong>{answer.san}</strong>. {answer.note}
+                </p>
+              </>
+            ) : otherLine ? (
+              <>
+                <h2>Right move, different line.</h2>
+                <p>
+                  {otherLine.san} belongs to the {moveSource(otherLine, openingNames)}, which you have not learned yet. Try again. This does
+                  not count as a mistake.
+                </p>
+              </>
+            ) : (
+              <>
+                <h2>Your move</h2>
+                <p>
+                  {hint === 0
+                    ? `You play ${position.side === "white" ? "White" : "Black"}. ${severalAnswers ? "Your lines have more than one right move here." : "Find the move from your lines."}`
+                    : hint === 1
+                      ? "Move the highlighted piece."
+                      : "Move it to the highlighted square."}
+                </p>
+              </>
+            )}
+          </Carlo>
         </div>
         <div className="controls">
           {solved ? (

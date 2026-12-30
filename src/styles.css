@@ -1,21 +1,7 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f4f5f1, #161a18);
-  --surface: light-dark(#ffffff, #212724);
-  --ink: light-dark(#1b211e, #ebefea);
-  --muted: light-dark(#59635d, #a3aea7);
-  --line: light-dark(#d3d9d2, #38413c);
-  --accent: light-dark(#23614a, #86cfae);
-  --on-accent: light-dark(#ffffff, #10241b);
-  --board-light: #e8ebdd;
-  --board-dark: #86a68f;
-  --board-ink: #2c3a31;
-  --board-last-move: #dcc565;
-  --board-selected: #7fb0e8;
-  --board-hint: #f0a04b;
-  --board-target: rgb(24 50 90 / 0.4);
-  --good: light-dark(#23614a, #86cfae);
-  --bad: light-dark(#a5301f, #ff9d8b);
+  /* The colours come from theme/palettes.ts, where tests check that they are easy to read. */
+  --board-target: rgb(16 28 48 / 0.45);
 
   font: 1rem/1.45 system-ui, sans-serif;
   -webkit-text-size-adjust: 100%;
@@ -116,7 +102,7 @@ button:disabled {
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 64px;
+  height: 56px;
   padding: 0 12px 0 4px;
 }
 
@@ -162,7 +148,7 @@ button:disabled {
   margin: 0 -12px;
 }
 
-.page h2 {
+.page > h2 {
   margin: 28px 0 8px;
   font-size: 1.125rem;
 }
@@ -206,6 +192,28 @@ button:disabled {
   text-decoration: none;
 }
 
+/* A small picture of the line's final position, beside the text and never under it. */
+.pictured {
+  grid-template-columns: 76px 1fr;
+  column-gap: 14px;
+  align-content: center;
+}
+
+.pictured > :not(.mini-board) {
+  grid-column: 2;
+}
+
+.mini-board {
+  grid-row: 1 / span 4;
+  align-self: center;
+  width: 76px;
+  border-radius: 6px;
+}
+
+.locked .mini-board {
+  filter: grayscale(1);
+}
+
 .row strong {
   font-size: 1.0625rem;
 }
@@ -240,6 +248,10 @@ button:disabled {
   width: 24px;
   height: 24px;
   accent-color: var(--accent);
+}
+
+.switch strong {
+  color: var(--ink);
 }
 
 .switch span {
@@ -288,6 +300,125 @@ progress::-moz-progress-bar {
   outline-offset: 2px;
 }
 
+/* Carlo and his speech bubble. His portrait is 24 pixels wide, so it is always shown at a whole multiple of that. */
+.carlo {
+  --size: 72px;
+  display: grid;
+  grid-template-columns: var(--size) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.big {
+  --size: 96px;
+  margin-top: 4px;
+}
+
+.portrait {
+  width: var(--size);
+  height: var(--size);
+  border-radius: 12px;
+  background: var(--board-light);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.eyelids,
+.talking {
+  opacity: 0;
+}
+
+.bubble {
+  position: relative;
+  min-height: var(--size);
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.big .bubble {
+  display: grid;
+  align-items: center;
+}
+
+.bubble::before {
+  position: absolute;
+  top: 28px;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  border: solid var(--line);
+  border-width: 0 0 1px 1px;
+  background: var(--surface);
+  transform: rotate(45deg);
+  content: "";
+}
+
+.bubble h2 {
+  margin: 0 0 2px;
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+.bubble p + p {
+  margin-top: 6px;
+}
+
+/* Settings */
+.palettes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 10px;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.modes .choice {
+  justify-content: center;
+  padding: 8px 4px;
+  text-align: center;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+}
+
+.choice svg {
+  flex-shrink: 0;
+  width: 48px;
+  border-radius: 4px;
+}
+
+.choice:has(:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+  font-weight: 700;
+}
+
+.choice:has(:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* Phone: one column that fills the screen, with the buttons in thumb reach. */
 .trainer {
   display: flex;
@@ -297,13 +428,24 @@ progress::-moz-progress-bar {
     env(safe-area-inset-left);
 }
 
-/* On short screens the board shrinks, so the move's note still fits above the buttons. */
+/* On short screens the board shrinks, so that everything Carlo says still fits above the buttons. */
 .board {
-  width: min(100%, 560px, max(240px, 100dvh - 298px));
+  position: relative;
+  width: min(100%, 560px, max(240px, 100dvh - 336px));
   margin: 0 auto;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* Leaves the corners of each square free, so that no piece covers a letter or number. */
+.board [data-piece] svg {
+  transform: translate(-1%, -7%) scale(0.88);
+}
+
+/* The last thing he says in a line is the longest. */
+.finished .board {
+  width: min(100%, 560px, max(128px, 100dvh - 440px));
 }
 
 .panel {
@@ -320,7 +462,7 @@ progress::-moz-progress-bar {
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  height: 48px;
+  height: 44px;
   margin: 0;
   padding: 0 12px;
   overflow-x: auto;
@@ -356,15 +498,6 @@ progress::-moz-progress-bar {
   padding: 12px 16px;
 }
 
-.note h2 {
-  margin-bottom: 4px;
-  font-size: 1.125rem;
-}
-
-.note p {
-  margin-bottom: 8px;
-}
-
 .controls {
   position: sticky;
   bottom: 0;
@@ -385,7 +518,8 @@ progress::-moz-progress-bar {
 /* Phone on its side, or a wide screen: board on the left, everything else on the right. */
 @media (orientation: landscape) and (min-width: 560px) {
   .trainer {
-    --board-size: min(100dvh - 16px, 55vw, 640px);
+    --height: min(100dvh - 16px, 640px);
+    --board-size: min(var(--height), 55vw);
     display: grid;
     grid-template-columns: var(--board-size) minmax(0, 420px);
     grid-template-rows: auto 1fr;
@@ -395,7 +529,8 @@ progress::-moz-progress-bar {
     padding-top: max(8px, env(safe-area-inset-top));
   }
 
-  .board {
+  .board,
+  .finished .board {
     grid-row: 1 / 3;
     grid-column: 1;
     align-self: start;
@@ -408,12 +543,227 @@ progress::-moz-progress-bar {
   }
 
   .panel {
-    height: calc(var(--board-size) - 64px);
+    height: calc(var(--height) - 56px);
     margin: 0;
   }
 
   .note {
     min-height: 0;
     overflow-y: auto;
+  }
+}
+
+/* A phone on its side has little height, so his closing words get more of the width. */
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 430px) {
+  .trainer.finished {
+    --board-size: 30vw;
+    grid-template-columns: var(--board-size) minmax(0, 1fr);
+  }
+
+  .finished .moves {
+    display: none;
+  }
+}
+
+/* Small screens: a smaller Carlo, so that the words keep their size. */
+@media (max-width: 380px), (max-height: 380px) {
+  .carlo {
+    --size: 48px;
+    gap: 12px;
+  }
+
+  .big {
+    --size: 72px;
+  }
+
+  .trainer .bubble {
+    padding: 6px 10px;
+  }
+
+  .trainer .bubble::before {
+    top: 16px;
+  }
+
+  .note {
+    padding: 8px 12px;
+  }
+}
+
+/* A burst over the board when a line is learned. It is clipped to the board, so it never covers text. */
+.confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.confetti i {
+  position: absolute;
+  top: -14px;
+  width: 9px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0;
+}
+
+/* Everything that moves is in here, so that the Animations setting turns all of it off.
+   Words fade in once, quickly, and then stay still. */
+:root[data-motion="on"] {
+  .page,
+  .trainer {
+    animation: fade 200ms ease-out;
+  }
+
+  .page .list > li {
+    animation: rise 260ms ease-out backwards;
+  }
+
+  .page .list > li:nth-child(2) {
+    animation-delay: 40ms;
+  }
+
+  .page .list > li:nth-child(3) {
+    animation-delay: 80ms;
+  }
+
+  .page .list > li:nth-child(n + 4) {
+    animation-delay: 120ms;
+  }
+
+  .words {
+    animation: fade 140ms ease-out;
+  }
+
+  .portrait {
+    animation: nod 280ms ease-out;
+  }
+
+  .talking {
+    animation: talk 260ms steps(1) 3;
+  }
+
+  .eyes {
+    animation: blink-eyes 6s steps(1) infinite;
+  }
+
+  .eyelids {
+    animation: blink-lids 6s steps(1) infinite;
+  }
+
+  .shake {
+    animation: shake 280ms ease-out;
+  }
+
+  .finished .portrait {
+    animation: cheer 420ms ease-out 3;
+  }
+
+  .confetti i {
+    animation: fall 1500ms cubic-bezier(0.3, 0.2, 0.7, 1) var(--delay) backwards;
+  }
+
+  progress {
+    animation: grow 600ms ease-out;
+  }
+
+  button,
+  .button,
+  .row,
+  .choice {
+    transition: transform 120ms ease-out;
+  }
+
+  button:active:not(:disabled),
+  .button:active,
+  a.row:active,
+  .choice:active {
+    transform: scale(0.97);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes nod {
+  40% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes cheer {
+  50% {
+    transform: translateY(-8px) rotate(-3deg);
+  }
+}
+
+@keyframes talk {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes blink-eyes {
+  97% {
+    opacity: 0;
+  }
+}
+
+@keyframes blink-lids {
+  97% {
+    opacity: 1;
+  }
+}
+
+@keyframes shake {
+  25% {
+    transform: translateX(-5px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
+@keyframes praise {
+  from {
+    box-shadow: inset 0 0 0 5px var(--accent);
+  }
+  to {
+    box-shadow: inset 0 0 0 0 transparent;
+  }
+}
+
+@keyframes fall {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--drift), 420px) rotate(var(--turn));
+  }
+}
+
+@keyframes grow {
+  from {
+    clip-path: inset(0 100% 0 0);
   }
 }
