@@ -46,6 +46,18 @@ notes and repeated ids.
 Then run `npm run evals` to fetch the new positions' scores for the evaluation bar. They are Stockfish scores stored by
 Lichess, saved in `src/data/evals.json`, so the app needs no chess engine. Without a score, the bar is hidden for that position.
 
+To have Carlo ask about a move in "Ask me why", give it two wrong answers. The note is the right one:
+
+```ts
+{
+  san: "h4",
+  note: "Threatens h5, which would trap your bishop.",
+  notWhy: ["Attacks the bishop on g6.", "Defends the knight on g3."],
+},
+```
+
+Wrong answers must be false in that position, not just less important. If several lines share the move, write them in one line only.
+
 To add an opening, copy one of the files, then add it to the list in `src/data/index.ts`.
 
 ## Change the look

@@ -9,6 +9,7 @@ import { OpeningScreen } from "./screens/OpeningScreen";
 import { Review } from "./screens/Review";
 import { Settings } from "./screens/Settings";
 import { Trainer } from "./screens/Trainer";
+import { Why } from "./screens/Why";
 
 // Screens live in the part of the address after #, so a refresh works on a static host.
 function subscribe(listener: () => void) {
@@ -37,6 +38,7 @@ function Screen({ hash }: { hash: string }) {
   const [name, id = "", option] = hash.replace(/^#\/?/, "").split("/");
 
   if (name === "review") return <Review />;
+  if (name === "why") return <Why />;
   if (name === "settings") return <Settings />;
   if (name === "opening") {
     const opening = openings.find((o) => o.id === id);

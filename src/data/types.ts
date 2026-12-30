@@ -2,6 +2,11 @@ export type Move = {
   san: string;
   /** One plain sentence on what the move is for. */
   note: string;
+  /**
+   * Two wrong answers for "Ask me why", where the note is the right one. They must be false in this position,
+   * not just less important. Leave them out and the move is not asked about.
+   */
+  notWhy?: [string, string];
 };
 
 export type Line = {

@@ -39,6 +39,9 @@ export function Home() {
         <a className="button" href="#/review">
           Review ({due} due)
         </a>
+        <a className="button" href="#/why">
+          Ask me why
+        </a>
       </div>
 
       <h2>Openings</h2>

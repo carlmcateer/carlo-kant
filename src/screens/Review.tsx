@@ -8,18 +8,11 @@ import { book } from "../data";
 import { store, useProgress } from "../progress/store";
 import { gradeCard, gradeFor, type Grade } from "../review/cards";
 import { dueCards, judge, pickNext, reviewCards, type ReviewCard } from "../review/queue";
+import { timeUntil } from "../timeUntil";
 import { useNow } from "../useNow";
 
 function pick(): ReviewCard | null {
   return pickNext(dueCards(store.get(), book, new Date()));
-}
-
-function timeUntil(date: Date, now: Date): string {
-  const minutes = Math.max(1, Math.ceil((date.getTime() - now.getTime()) / 60_000));
-  const format = new Intl.RelativeTimeFormat("en", { numeric: "always" });
-  if (minutes < 60) return format.format(minutes, "minute");
-  if (minutes < 60 * 24) return format.format(Math.round(minutes / 60), "hour");
-  return format.format(Math.round(minutes / 60 / 24), "day");
 }
 
 export function Review() {
