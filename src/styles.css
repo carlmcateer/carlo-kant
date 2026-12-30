@@ -1,0 +1,205 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#f4f5f1, #161a18);
+  --surface: light-dark(#ffffff, #212724);
+  --ink: light-dark(#1b211e, #ebefea);
+  --muted: light-dark(#59635d, #a3aea7);
+  --line: light-dark(#d3d9d2, #38413c);
+  --accent: light-dark(#23614a, #86cfae);
+  --on-accent: light-dark(#ffffff, #10241b);
+  --board-light: #e8ebdd;
+  --board-dark: #86a68f;
+  --board-ink: #2c3a31;
+  --board-last-move: rgb(236 190 60 / 0.6);
+
+  font: 1rem/1.45 system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+button,
+select {
+  min-height: 48px;
+  font: inherit; /* 16px or more, so iOS does not zoom in on the picker */
+  color: inherit;
+  touch-action: manipulation;
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Phone: one column that fills the screen, with the buttons in thumb reach. */
+.viewer {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+.picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+}
+
+.picker label {
+  color: var(--muted);
+}
+
+.picker select {
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  text-overflow: ellipsis;
+}
+
+/* On short screens the board shrinks, so the move's note still fits above the buttons. */
+.board {
+  width: min(100%, 560px, max(240px, 100dvh - 298px));
+  margin: 0 auto;
+}
+
+.panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.moves {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 4px 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.moves li {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+.move-number {
+  padding-left: 8px;
+  color: var(--muted);
+}
+
+.move {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+}
+
+.move[aria-current] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.note {
+  flex: 1;
+  padding: 12px 16px;
+}
+
+.note h2 {
+  margin: 0 0 4px;
+  font-size: 1.125rem;
+}
+
+.note p {
+  margin: 0 0 8px;
+}
+
+.controls {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 12px;
+  padding: 8px 12px 12px;
+  background: var(--bg);
+}
+
+.controls button {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.controls .primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.controls button:disabled {
+  opacity: 0.45;
+}
+
+/* Phone on its side, or a wide screen: board on the left, everything else on the right. */
+@media (orientation: landscape) and (min-width: 560px) {
+  .viewer {
+    --board-size: min(100dvh - 16px, 55vw, 640px);
+    display: grid;
+    grid-template-columns: var(--board-size) minmax(0, 420px);
+    grid-template-rows: auto 1fr;
+    column-gap: 12px;
+    justify-content: center;
+    align-content: start;
+    padding-top: max(8px, env(safe-area-inset-top));
+  }
+
+  .board {
+    grid-row: 1 / 3;
+    grid-column: 1;
+    align-self: start;
+    width: 100%;
+  }
+
+  .picker,
+  .panel {
+    grid-column: 2;
+  }
+
+  .picker {
+    padding-top: 0;
+  }
+
+  .panel {
+    max-height: calc(var(--board-size) - 56px);
+    margin: 0;
+  }
+
+  .note {
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
