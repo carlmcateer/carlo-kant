@@ -1,4 +1,4 @@
-import { Chess } from "chess.js";
+import { Chess, type Square } from "chess.js";
 import type { Line, Opening } from "../data/types";
 
 export type Side = Opening["side"];
@@ -42,6 +42,11 @@ export function toSan(fen: string, from: string, to: string, expected?: string):
   const match =
     matches.find((m) => m.san === expected) ?? matches.find((m) => m.promotion === "q") ?? matches[0];
   return match?.san ?? null;
+}
+
+/** True if the side has a piece on this square. */
+export function hasPiece(fen: string, side: Side, square: string): boolean {
+  return new Chess(fen).get(square as Square)?.color === side[0];
 }
 
 export function legalTargets(fen: string, from: string): string[] {

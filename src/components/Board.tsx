@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Chessboard } from "react-chessboard";
-import { legalTargets, type Side, type Squares } from "../chess/positions";
+import { hasPiece, legalTargets, type Side, type Squares } from "../chess/positions";
 
 type Props = {
   fen: string;
@@ -38,7 +38,6 @@ export function Board({ fen, side, lastMove, arrow, hints = [], onMove }: Props)
   // A selection only holds for the position it was made in.
   const selected = onMove && selection?.fen === fen ? selection.square : null;
   const targets = selected ? legalTargets(fen, selected) : [];
-  const isMine = (piece: { pieceType: string } | null) => piece?.pieceType[0] === side[0];
 
   const squareStyles: Record<string, React.CSSProperties> = {};
   if (lastMove) squareStyles[lastMove.from] = squareStyles[lastMove.to] = fill("last-move");
@@ -64,7 +63,7 @@ export function Board({ fen, side, lastMove, arrow, hints = [], onMove }: Props)
         darkSquareNotationStyle: { color: "var(--board-ink)" },
         squareStyles,
         arrows: arrow ? [{ startSquare: arrow.from, endSquare: arrow.to, color: "#1f5fd0" }] : [],
-        canDragPiece: ({ piece }) => isMine(piece),
+        canDragPiece: ({ piece }) => piece.pieceType[0] === side[0],
         onPieceDrag: () => {
           release.current = null;
           setSelection(null);
@@ -74,13 +73,14 @@ export function Board({ fen, side, lastMove, arrow, hints = [], onMove }: Props)
           const to = release.current ? squareAt(release.current) : targetSquare;
           return to !== null && to !== sourceSquare && (onMove?.(sourceSquare, to) ?? false);
         },
-        onSquareClick: ({ piece, square }) => {
+        onSquareClick: ({ square }) => {
           if (!onMove) return;
           if (selected && targets.includes(square)) {
             setSelection(null);
             onMove(selected, square);
           } else {
-            setSelection(isMine(piece) && square !== selected ? { fen, square } : null);
+            // Ask the position, not the library: while pieces slide it still reports the old one.
+            setSelection(hasPiece(fen, side, square) && square !== selected ? { fen, square } : null);
           }
         },
       }}

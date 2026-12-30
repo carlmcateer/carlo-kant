@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Opening } from "../data/types";
 import { book, openings } from "../data";
-import { buildBook, toSan } from "../chess/positions";
+import { START_FEN, buildBook, hasPiece, toSan } from "../chess/positions";
 import { splitChunks } from "./chunks";
 import {
   backTarget, createLesson, currentPhase, isDone, isMyTurn, reduce, resumePhase, startPhase,
@@ -134,6 +134,12 @@ describe("playing", () => {
     expect(s).toMatchObject({ ply: 2, clean: true, feedback: { kind: "other-line", lineName: "B" } });
     expect(run(l, s, { type: "play", san: "Nf3" })).toMatchObject({ ply: 3, clean: true, feedback: null });
   });
+});
+
+it("knows whose piece is on a square", () => {
+  expect(hasPiece(START_FEN, "white", "e2")).toBe(true);
+  expect(hasPiece(START_FEN, "black", "e2")).toBe(false);
+  expect(hasPiece(START_FEN, "white", "e4")).toBe(false);
 });
 
 describe("toSan", () => {
