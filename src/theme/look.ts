@@ -9,18 +9,20 @@ export type Look = {
   mode: "device" | "light" | "dark";
   /** Null follows the device's "reduce motion" setting. */
   animate: boolean | null;
+  evalBar: boolean;
 };
 
-export const defaultLook: Look = { palette: palettes[0]!.id, mode: "device", animate: null };
+export const defaultLook: Look = { palette: palettes[0]!.id, mode: "device", animate: null, evalBar: true };
 
 /** Anything unknown falls back to the default, so a bad value can never leave the app unreadable. */
 export function parseLook(text: string | null): Look {
   try {
-    const { palette, mode, animate } = JSON.parse(text ?? "{}");
+    const { palette, mode, animate, evalBar } = JSON.parse(text ?? "{}");
     return {
       palette: palettes.some((p) => p.id === palette) ? palette : defaultLook.palette,
       mode: mode === "light" || mode === "dark" ? mode : "device",
       animate: typeof animate === "boolean" ? animate : null,
+      evalBar: typeof evalBar === "boolean" ? evalBar : defaultLook.evalBar,
     };
   } catch {
     return defaultLook;

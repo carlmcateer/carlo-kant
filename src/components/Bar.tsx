@@ -1,7 +1,9 @@
-type Props = { back: string; backLabel: string; title: string; detail?: string };
+import type { ReactNode } from "react";
+
+type Props = { back: string; backLabel: string; title: string; detail?: string; children?: ReactNode };
 
 /** The strip at the top of every screen but Home. */
-export function Bar({ back, backLabel, title, detail }: Props) {
+export function Bar({ back, backLabel, title, detail, children }: Props) {
   return (
     <header className="bar">
       <a href={back} aria-label={`Back to ${backLabel}`}>
@@ -10,7 +12,10 @@ export function Bar({ back, backLabel, title, detail }: Props) {
         </svg>
       </a>
       <div>
-        <h1>{title}</h1>
+        <div className="heading">
+          <h1>{title}</h1>
+          {children}
+        </div>
         {detail && <p>{detail}</p>}
       </div>
     </header>

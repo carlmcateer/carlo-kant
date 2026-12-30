@@ -85,6 +85,13 @@ export function Settings() {
 
       <h2>Lessons</h2>
       <label className="row switch">
+        <input type="checkbox" checked={look.evalBar} onChange={(e) => changeLook({ evalBar: e.target.checked })} />
+        <span>
+          <strong>Evaluation bar</strong>
+          <span>Shows who a chess engine prefers. +1.0 is like White being a pawn ahead, and -1.0 is the same for Black.</span>
+        </span>
+      </label>
+      <label className="row switch">
         <input
           type="checkbox"
           checked={progress.settings.unlockAll}

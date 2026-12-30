@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bar } from "../components/Bar";
 import { Board } from "../components/Board";
+import { EvalBar, Score } from "../components/EvalBar";
 import { Carlo } from "../teacher/Carlo";
 import { moveSource, toSan, type BookMove } from "../chess/positions";
 import { book } from "../data";
@@ -67,6 +68,7 @@ function Question({ question, due, onNext }: QuestionProps) {
   const [wrong, setWrong] = useState<string | null>(null);
   const [otherLine, setOtherLine] = useState<BookMove | null>(null);
   const [solved, setSolved] = useState<BookMove | null>(null);
+  const fen = solved?.fen ?? position.fen;
   const answer = accepted[0]!;
   const openingNames = [...new Set(accepted.map((move) => move.openingName))];
   const severalAnswers = accepted.some((move) => move.san !== answer.san);
@@ -102,10 +104,12 @@ function Question({ question, due, onNext }: QuestionProps) {
 
   return (
     <main className="trainer">
-      <Bar back="#/" backLabel="Home" title="Review" detail={`${openingNames.join(" or ")} · ${due} due`} />
+      <Bar back="#/" backLabel="Home" title="Review" detail={`${due} due · ${openingNames.length > 1 ? `${openingNames.length} openings` : openingNames[0]}`}>
+        <Score fen={fen} />
+      </Bar>
       <div className={wrong !== null && !solved ? "board shake" : "board"}>
         <Board
-          fen={solved?.fen ?? position.fen}
+          fen={fen}
           side={position.side}
           lastMove={solved ?? position.lastMove}
           arrow={wrong !== null && !solved ? answer : undefined}
@@ -113,6 +117,7 @@ function Question({ question, due, onNext }: QuestionProps) {
           praise={solved?.to}
           onMove={solved ? undefined : onMove}
         />
+        <EvalBar fen={fen} side={position.side} />
       </div>
       <section className="panel">
         <div className="note">

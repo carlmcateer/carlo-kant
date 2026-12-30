@@ -43,6 +43,9 @@ Openings are data. Add an entry to `lines` in one of the files in `src/data/open
 Nothing else needs changing. Run `npm test` to check your work: it replays every line and reports illegal moves, missing
 notes and repeated ids.
 
+Then run `npm run evals` to fetch the new positions' scores for the evaluation bar. They are Stockfish scores stored by
+Lichess, saved in `src/data/evals.json`, so the app needs no chess engine. Without a score, the bar is hidden for that position.
+
 To add an opening, copy one of the files, then add it to the list in `src/data/index.ts`.
 
 ## Change the look

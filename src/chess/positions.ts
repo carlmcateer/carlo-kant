@@ -56,9 +56,13 @@ export function legalTargets(fen: string, from: string): string[] {
     .map((m) => m.to);
 }
 
-/** The side plus the first four FEN fields, so move counters do not split a position in two. */
+/** The first four FEN fields, so move counters do not split a position in two. */
+export function evalKey(fen: string): string {
+  return fen.split(" ").slice(0, 4).join(" ");
+}
+
 export function positionId(side: Side, fen: string): string {
-  return `${side}:${fen.split(" ").slice(0, 4).join(" ")}`;
+  return `${side}:${evalKey(fen)}`;
 }
 
 export type BookMove = Squares & {

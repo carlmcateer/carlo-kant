@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useReducer, type ReactNode } from "react";
 import { Bar } from "../components/Bar";
 import { Board } from "../components/Board";
+import { EvalBar, Score } from "../components/EvalBar";
 import { Confetti } from "../components/Confetti";
 import { MoveList } from "../components/MoveList";
 import { Carlo } from "../teacher/Carlo";
@@ -50,6 +51,7 @@ export function Trainer({ opening, line, fromStart }: Props) {
   const { ply, feedback, hint, clean } = session;
   const next = lesson.steps[ply];
   const last = lesson.steps[ply - 1];
+  const fen = last?.fen ?? START_FEN;
   const canBack = backTarget(lesson, session) !== null;
 
   // The opponent answers after a short pause, long enough to see my own move land.
@@ -83,7 +85,7 @@ export function Trainer({ opening, line, fromStart }: Props) {
   const hints = myTurn && next ? [next.from, next.to].slice(0, hint) : [];
   const note = (index: number) => line.moves[index]!.note;
 
-  const stage = phase.fullRun ? "Full line from memory" : phase.replay ? "From memory, from move 1" : stageNames[phase.kind];
+  const stage = phase.fullRun ? "Full line from memory" : phase.replay ? "Replay from move 1" : stageNames[phase.kind];
   const detail = phase.fullRun ? stage : `Part ${phase.chunk + 1} of ${lesson.chunkCount} · ${stage}`;
 
   const button = (label: string, action: Action, primary = false, disabled = false) => (
@@ -240,10 +242,12 @@ export function Trainer({ opening, line, fromStart }: Props) {
 
   return (
     <main className={lineFinished ? "trainer finished" : "trainer"}>
-      <Bar back={`#/opening/${opening.id}`} backLabel={opening.name} title={line.name} detail={detail} />
+      <Bar back={`#/opening/${opening.id}`} backLabel={opening.name} title={line.name} detail={detail}>
+        <Score fen={fen} />
+      </Bar>
       <div className={wrong ? "board shake" : "board"}>
         <Board
-          fen={last?.fen ?? START_FEN}
+          fen={fen}
           side={opening.side}
           lastMove={last}
           arrow={showArrow ? next : undefined}
@@ -251,6 +255,7 @@ export function Trainer({ opening, line, fromStart }: Props) {
           praise={justPlayed ? last.to : undefined}
           onMove={playing && myTurn ? onMove : undefined}
         />
+        <EvalBar fen={fen} side={opening.side} />
         {lineFinished && moving && <Confetti />}
       </div>
       <section className="panel">
