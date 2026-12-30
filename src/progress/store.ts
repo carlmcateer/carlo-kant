@@ -2,7 +2,9 @@ import { useSyncExternalStore } from "react";
 import { book } from "../data";
 import { addMissingCards, emptyProgress, parseProgress, type Progress } from "./progress";
 
-export const STORAGE_KEY = "caro-cant-progress";
+export const STORAGE_KEY = "caro-cant-progress-v2";
+/** Version 1 used this key. It is read once and left alone, so a tab still running the old app cannot clash. */
+export const OLD_STORAGE_KEY = "caro-cant-progress";
 /** Data that could not be read is kept here instead of being overwritten. */
 export const UNREADABLE_KEY = "caro-cant-progress-unreadable";
 
@@ -16,7 +18,7 @@ export function createStore(storage: Storage | null) {
   function load(): Progress {
     let text: string | null = null;
     try {
-      text = storage?.getItem(STORAGE_KEY) ?? null;
+      text = storage?.getItem(STORAGE_KEY) ?? storage?.getItem(OLD_STORAGE_KEY) ?? null;
       if (text === null) return emptyProgress();
       return addMissingCards(parseProgress(text), book, new Date());
     } catch {

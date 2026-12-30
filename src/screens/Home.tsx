@@ -34,7 +34,7 @@ export function Home() {
       <h2>Openings</h2>
       <ul className="list">
         {openings.map((opening) => {
-          const learned = opening.lines.filter((line) => isLearned(progress, line.id)).length;
+          const learned = opening.lines.filter((line) => isLearned(progress, line)).length;
           return (
             <li key={opening.id}>
               <a className="row" href={`#/opening/${opening.id}`}>

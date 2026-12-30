@@ -1,9 +1,9 @@
 import { Bar } from "../components/Bar";
 import type { Opening } from "../data/types";
 import { isMyMove } from "../chess/positions";
-import { lineStatus } from "../progress/progress";
+import { learnedMoves, lineStatus } from "../progress/progress";
 import { useProgress } from "../progress/store";
-import { splitChunks } from "../trainer/chunks";
+import { buildPhases, partsDone } from "../trainer/session";
 
 export function OpeningScreen({ opening }: { opening: Opening }) {
   const progress = useProgress();
@@ -29,14 +29,21 @@ export function OpeningScreen({ opening }: { opening: Opening }) {
               </li>
             );
           }
-          const parts = splitChunks(line.moves.filter((_, i) => isMyMove(opening.side, i)).length).length;
-          const done = Math.min(progress.lines[line.id]?.chunksDone ?? 0, parts);
+          const phases = buildPhases(line.moves.length, opening.side);
+          const parts = partsDone(phases, line.moves.length);
+          const done = partsDone(phases, progress.lines[line.id]?.known ?? 0);
+          const learned = learnedMoves(progress, line.id);
+          const added = line.moves.filter((_, i) => i >= learned && isMyMove(opening.side, i)).length;
           return (
             <li key={line.id}>
               <a className="row" href={`#/line/${line.id}`}>
                 <strong>{line.name}</strong>
                 {status === "learned" ? (
                   <span className="learned">Learned. Tap to play it from memory.</span>
+                ) : learned > 0 ? (
+                  <span className="learned">
+                    Learned to move {Math.ceil(learned / 2)}. {added} new {added === 1 ? "move" : "moves"} to learn.
+                  </span>
                 ) : (
                   <span>
                     Learning: {done} of {parts} parts done

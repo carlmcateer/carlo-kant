@@ -12,7 +12,7 @@ function download(progress: Progress) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-const learnedCount = (p: Progress) => Object.values(p.lines).filter((line) => line.learned).length;
+const learnedCount = (p: Progress) => Object.values(p.lines).filter((line) => line.learned > 0).length;
 const lines = (count: number) => `${count} learned ${count === 1 ? "line" : "lines"}`;
 
 export function Settings() {

@@ -1,10 +1,11 @@
 import type { Line, Opening } from "./types";
 import { buildBook } from "../chess/positions";
 import { italian } from "./openings/italian";
+import { vienna } from "./openings/vienna";
 import { caroKann } from "./openings/caro-kann";
 import { kingsIndian } from "./openings/kings-indian";
 
-export const openings: Opening[] = [italian, caroKann, kingsIndian];
+export const openings: Opening[] = [italian, vienna, caroKann, kingsIndian];
 
 export const book = buildBook(openings);
 

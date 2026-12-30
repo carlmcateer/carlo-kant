@@ -5,7 +5,7 @@ import { MoveList } from "../components/MoveList";
 import { START_FEN, moveLabel, toSan } from "../chess/positions";
 import { book } from "../data";
 import type { Line, Opening } from "../data/types";
-import { isLearned, lineStatus, recordLine } from "../progress/progress";
+import { isLearned, learnedMoves, lineStatus, recordLine } from "../progress/progress";
 import { store, useProgress } from "../progress/store";
 import {
   backTarget,
@@ -26,12 +26,15 @@ type Props = { opening: Opening; line: Line; fromStart: boolean };
 
 export function Trainer({ opening, line, fromStart }: Props) {
   const progress = useProgress();
-  const learned = isLearned(progress, line.id);
+  const learned = isLearned(progress, line);
   const lesson = useMemo(() => createLesson(line, opening.side, book), [line, opening]);
   const [session, dispatch] = useReducer(
     (s: Session, action: Action) => reduce(lesson, s, action),
     null,
-    () => startPhase(lesson, fromStart ? 0 : resumePhase(lesson, progress.lines[line.id]?.chunksDone ?? 0, learned)),
+    () => {
+      const known = progress.lines[line.id]?.known ?? 0;
+      return startPhase(lesson, fromStart ? 0 : resumePhase(lesson, known, learnedMoves(progress, line.id)));
+    },
   );
 
   const phase = currentPhase(lesson, session);
@@ -58,7 +61,7 @@ export function Trainer({ opening, line, fromStart }: Props) {
   const lineFinished = done && phase.fullRun && clean;
   useEffect(() => {
     if (!partFinished && !lineFinished) return;
-    const change = { chunksDone: partFinished ? phase.chunk + 1 : 0, learned: lineFinished };
+    const change = { known: phase.to, learned: lineFinished ? phase.to : 0 };
     store.update((p) => recordLine(p, line.id, change, new Date()));
   }, [partFinished, lineFinished, phase, line]);
 
@@ -175,7 +178,7 @@ export function Trainer({ opening, line, fromStart }: Props) {
         <>
           <h2>Right move, different line</h2>
           <p>
-            {feedback.played} belongs to the {feedback.lineName}. Find the move for the {line.name}. This does not count
+            {feedback.played} belongs to the {feedback.source}. Find the move for the {line.name}. This does not count
             as a mistake.
           </p>
         </>

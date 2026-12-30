@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Bar } from "../components/Bar";
 import { Board } from "../components/Board";
-import { toSan, type BookMove } from "../chess/positions";
+import { moveSource, toSan, type BookMove } from "../chess/positions";
 import { book } from "../data";
 import { store, useProgress } from "../progress/store";
 import { gradeCard, gradeFor, type Grade } from "../review/cards";
@@ -65,6 +65,8 @@ function Question({ question, due, onNext }: QuestionProps) {
   const [otherLine, setOtherLine] = useState<BookMove | null>(null);
   const [solved, setSolved] = useState<BookMove | null>(null);
   const answer = accepted[0]!;
+  const openingNames = [...new Set(accepted.map((move) => move.openingName))];
+  const severalAnswers = accepted.some((move) => move.san !== answer.san);
 
   function save(grade: Grade) {
     store.update((p) => {
@@ -97,7 +99,7 @@ function Question({ question, due, onNext }: QuestionProps) {
 
   return (
     <main className="trainer">
-      <Bar back="#/" backLabel="Home" title="Review" detail={`${position.openingName} · ${due} due`} />
+      <Bar back="#/" backLabel="Home" title="Review" detail={`${openingNames.join(" or ")} · ${due} due`} />
       <div className="board">
         <Board
           fen={solved?.fen ?? position.fen}
@@ -129,7 +131,7 @@ function Question({ question, due, onNext }: QuestionProps) {
             <>
               <h2>Right move, different line</h2>
               <p>
-                {otherLine.san} belongs to the {otherLine.lineName}, which you have not learned yet. Try again. This does
+                {otherLine.san} belongs to the {moveSource(otherLine, openingNames)}, which you have not learned yet. Try again. This does
                 not count as a mistake.
               </p>
             </>
@@ -138,7 +140,7 @@ function Question({ question, due, onNext }: QuestionProps) {
               <h2>Your move</h2>
               <p>
                 {hint === 0
-                  ? `You play ${position.side === "white" ? "White" : "Black"}. Find the move from your lines.`
+                  ? `You play ${position.side === "white" ? "White" : "Black"}. ${severalAnswers ? "Your lines have more than one right move here." : "Find the move from your lines."}`
                   : hint === 1
                     ? "Move the highlighted piece."
                     : "Move it to the highlighted square."}

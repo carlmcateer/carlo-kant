@@ -1,5 +1,5 @@
 import type { Line } from "../data/types";
-import { isMyMove, positionId, replayLine, type Book, type Side, type Step } from "../chess/positions";
+import { isMyMove, moveSource, positionId, replayLine, type Book, type Side, type Step } from "../chess/positions";
 import { splitChunks } from "./chunks";
 
 /** One stage of a line. `from` and `to` count moves played by both sides. */
@@ -25,7 +25,7 @@ export type Lesson = {
 
 export type Feedback =
   | { kind: "wrong"; played: string }
-  | { kind: "other-line"; played: string; lineName: string };
+  | { kind: "other-line"; played: string; source: string };
 
 export type Session = {
   phase: number;
@@ -73,13 +73,27 @@ export function createLesson(line: Line, side: Side, book: Book): Lesson {
   return { line, side, steps: replayLine(line), phases, chunkCount, book };
 }
 
-/** Where to pick a line up again. A learned line goes straight to the full run from memory. */
-export function resumePhase(lesson: Lesson, chunksDone: number, learned: boolean): number {
+/** How many parts lie wholly within the first `known` moves. */
+export function partsDone(phases: Phase[], known: number): number {
+  return phases.filter((p) => p.kind === "watch" && p.to <= known).length;
+}
+
+/**
+ * Where to pick a line up again. `known` and `learned` count moves by both sides.
+ * A learned line goes straight to the full run from memory. If it has been extended since,
+ * it starts at the part where the new moves begin.
+ */
+export function resumePhase(lesson: Lesson, known: number, learned: number): number {
   const last = lesson.phases.length - 1;
-  if (learned) return last;
-  if (chunksDone <= 0) return 0;
-  const done = lesson.phases.findIndex((p) => p.kind === "memory" && !p.replay && p.chunk === chunksDone - 1);
-  return done === -1 ? last : Math.min(done + 1, last);
+  if (learned >= lesson.line.moves.length) return last;
+  const parts = partsDone(lesson.phases, known);
+  if (learned > 0) {
+    const next = lesson.phases.findIndex((p) => p.kind === "watch" && p.chunk === parts);
+    return next === -1 ? last : next;
+  }
+  if (parts === 0) return 0;
+  const done = lesson.phases.findIndex((p) => p.kind === "memory" && !p.replay && p.chunk === parts - 1);
+  return Math.min(done + 1, last);
 }
 
 export function startPhase(lesson: Lesson, phase: number): Session {
@@ -127,7 +141,11 @@ export function reduce(lesson: Lesson, s: Session, action: Action): Session {
         .get(positionId(lesson.side, step.before))
         ?.moves.find((m) => m.san === action.san);
       if (other) {
-        return { ...s, feedback: { kind: "other-line", played: action.san, lineName: other.lineName } };
+        const mine = lesson.book
+          .get(positionId(lesson.side, step.before))!
+          .moves.filter((m) => m.lineId === lesson.line.id)
+          .map((m) => m.openingName);
+        return { ...s, feedback: { kind: "other-line", played: action.san, source: moveSource(other, mine) } };
       }
       return { ...s, clean: false, feedback: { kind: "wrong", played: action.san } };
     }

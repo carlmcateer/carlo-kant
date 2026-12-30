@@ -1,10 +1,10 @@
 import type { Book, BookMove, BookPosition } from "../chess/positions";
-import { isLearned, type Progress } from "../progress/progress";
+import { isTaught, type Progress } from "../progress/progress";
 import type { SavedCard } from "./cards";
 
 export type ReviewCard = {
   position: BookPosition;
-  /** Every correct move here across the learned lines. */
+  /** Every correct move here, as far as each line has been learned. */
   accepted: BookMove[];
   card: SavedCard;
 };
@@ -14,7 +14,7 @@ export function reviewCards(p: Progress, book: Book): ReviewCard[] {
   const cards: ReviewCard[] = [];
   for (const position of book.values()) {
     const card = p.cards[position.id];
-    const accepted = position.moves.filter((move) => isLearned(p, move.lineId));
+    const accepted = position.moves.filter((move) => isTaught(p, move));
     if (card && accepted.length > 0) cards.push({ position, accepted, card });
   }
   return cards.sort((a, b) => Date.parse(a.card.dueAt) - Date.parse(b.card.dueAt));

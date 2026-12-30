@@ -22,11 +22,11 @@ const made: Opening = {
 };
 const madeBook = buildBook([made]);
 const learn = (ids: string[], p = emptyProgress(), b = madeBook, at = now) =>
-  addMissingCards(ids.reduce((q, id) => recordLine(q, id, { learned: true }, at), p), b, at);
+  addMissingCards(ids.reduce((q, id) => recordLine(q, id, { learned: 99 }, at), p), b, at);
 
 describe("cards", () => {
   it("makes no cards before a line is learned", () => {
-    const p = addMissingCards(recordLine(emptyProgress(), "a", { chunksDone: 1 }, now), madeBook, now);
+    const p = addMissingCards(recordLine(emptyProgress(), "a", { known: 1 }, now), madeBook, now);
     expect(p.cards).toEqual({});
   });
 
@@ -107,6 +107,15 @@ describe("scheduling", () => {
     expect(pickNext(cards, () => 0.99)).toBe(cards.at(-1));
     expect(pickNext([])).toBeNull();
   });
+});
+
+it("accepts both the Italian and the Vienna once both are learned", () => {
+  const card = reviewCards(learn(["italian-giuoco-pianissimo", "vienna-gambit"], emptyProgress(), book), book).find(
+    ({ accepted }) => accepted.some((move) => move.san === "Nc3" && move.index === 2),
+  )!;
+  expect(judge(card, "Nf3").kind).toBe("correct");
+  expect(judge(card, "Nc3").kind).toBe("correct");
+  expect(new Set(card.accepted.map((move) => move.openingName))).toEqual(new Set(["Italian Game", "Vienna Game"]));
 });
 
 it("tells the two sides of one position apart", () => {

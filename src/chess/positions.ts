@@ -65,14 +65,16 @@ export type BookMove = Squares & {
   san: string;
   note: string;
   fen: string;
+  /** How many moves come before it in its line. */
+  index: number;
   lineId: string;
   lineName: string;
+  openingName: string;
 };
 
 export type BookPosition = {
   id: string;
   side: Side;
-  openingName: string;
   fen: string;
   /** The opponent's move that led here. */
   lastMove?: Squares;
@@ -96,7 +98,6 @@ export function buildBook(openings: Opening[]): Book {
           position = {
             id,
             side: opening.side,
-            openingName: opening.name,
             fen: step.before,
             lastMove: steps[i - 1],
             moves: [],
@@ -105,9 +106,24 @@ export function buildBook(openings: Opening[]): Book {
         }
         const { san, from, to, fen } = step;
         const note = line.moves[i]!.note;
-        position.moves.push({ san, from, to, fen, note, lineId: line.id, lineName: line.name });
+        position.moves.push({
+          san,
+          from,
+          to,
+          fen,
+          note,
+          index: i,
+          lineId: line.id,
+          lineName: line.name,
+          openingName: opening.name,
+        });
       });
     }
   }
   return book;
+}
+
+/** Where a move comes from: its line, or its opening if that is not one of the openings given. */
+export function moveSource(move: BookMove, openingNames: string[]): string {
+  return openingNames.includes(move.openingName) ? move.lineName : move.openingName;
 }

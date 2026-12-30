@@ -9,7 +9,9 @@ import {
 } from "./session";
 
 const italian = openings[0]!;
-const lesson = createLesson(italian.lines[0]!, "white", book);
+// The first 10 moves, so that these tests do not change when the line is extended.
+const line = { ...italian.lines[0]!, moves: italian.lines[0]!.moves.slice(0, 19) };
+const lesson = createLesson(line, "white", book);
 const lastPhase = lesson.phases.length - 1;
 
 function run(l: Lesson, s: Session, ...actions: Action[]): Session {
@@ -76,12 +78,25 @@ describe("phases", () => {
   });
 
   it("resumes after the last finished part", () => {
-    expect(resumePhase(lesson, 0, false)).toBe(0);
-    expect(lesson.phases[resumePhase(lesson, 1, false)]).toMatchObject({ kind: "watch", chunk: 1 });
-    expect(lesson.phases[resumePhase(lesson, 2, false)]).toMatchObject({ kind: "memory", chunk: 1, replay: true });
-    expect(resumePhase(lesson, 3, false)).toBe(lastPhase);
-    expect(resumePhase(lesson, 0, true)).toBe(lastPhase);
-    expect(resumePhase(lesson, 99, false)).toBe(lastPhase);
+    expect(resumePhase(lesson, 0, 0)).toBe(0);
+    expect(lesson.phases[resumePhase(lesson, 7, 0)]).toMatchObject({ kind: "watch", chunk: 1 });
+    expect(lesson.phases[resumePhase(lesson, 13, 0)]).toMatchObject({ kind: "memory", chunk: 1, replay: true });
+    expect(resumePhase(lesson, 19, 0)).toBe(lastPhase);
+    expect(resumePhase(lesson, 19, 19)).toBe(lastPhase);
+    expect(resumePhase(lesson, 99, 0)).toBe(lastPhase);
+  });
+
+  it("starts an extended line at the part where the new moves begin", () => {
+    for (const { side, lines } of openings) {
+      for (const full of lines) {
+        const l = createLesson(full, side, book);
+        const old = full.moves.length - 8;
+        const phase = l.phases[resumePhase(l, old, old)]!;
+        expect(phase.kind, full.id).toBe("watch");
+        expect(phase.from, full.id).toBeLessThanOrEqual(old);
+        expect(phase.to, full.id).toBeGreaterThan(old);
+      }
+    }
   });
 });
 
@@ -131,7 +146,7 @@ describe("playing", () => {
     };
     const l = createLesson(made.lines[0]!, "white", buildBook([made]));
     const s = run(l, startPhase(l, 2), { type: "play", san: "e4" }, { type: "opponent" }, { type: "play", san: "Bc4" });
-    expect(s).toMatchObject({ ply: 2, clean: true, feedback: { kind: "other-line", lineName: "B" } });
+    expect(s).toMatchObject({ ply: 2, clean: true, feedback: { kind: "other-line", source: "B" } });
     expect(run(l, s, { type: "play", san: "Nf3" })).toMatchObject({ ply: 3, clean: true, feedback: null });
   });
 });
@@ -140,6 +155,11 @@ it("knows whose piece is on a square", () => {
   expect(hasPiece(START_FEN, "white", "e2")).toBe(true);
   expect(hasPiece(START_FEN, "black", "e2")).toBe(false);
   expect(hasPiece(START_FEN, "white", "e4")).toBe(false);
+});
+
+it("names the other opening when the move comes from one", () => {
+  const s = run(lesson, startPhase(lesson, lastPhase), { type: "play", san: "e4" }, { type: "opponent" }, { type: "play", san: "Nc3" });
+  expect(s).toMatchObject({ clean: true, feedback: { kind: "other-line", source: "Vienna Game" } });
 });
 
 describe("toSan", () => {
