@@ -1,12 +1,12 @@
 import { useEffect, useRef } from "react";
 
-/** The moves played so far, in one row that scrolls sideways to the latest. */
+/** The moves played so far, scrolled to the latest. One row on a phone, two columns on a desktop. */
 export function MoveList({ sans }: { sans: string[] }) {
   const list = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
     const row = list.current;
-    row?.scrollTo({ left: row.scrollWidth });
+    row?.scrollTo({ left: row.scrollWidth, top: row.scrollHeight });
   }, [sans.length]);
 
   return (

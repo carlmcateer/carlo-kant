@@ -57,4 +57,6 @@ Progress lives only in the learner's browser, so a mistake here cannot be undone
   evaluation bar is the exception: its black and white stand for the two sides.
 - Animations go at the end of `src/styles.css` and must stop when animations are turned off.
 - A lesson must fit a 375 × 667 screen without scrolling. Check long notes at that size.
+- The desktop layout is one block in `src/styles.css`, for landscape windows of at least 1000 × 600. Phones never reach it, so
+  desktop changes belong there. Check it at 1000 × 600 and 1440 × 900.
 - Avoid new dependencies.
