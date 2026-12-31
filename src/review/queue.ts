@@ -35,11 +35,13 @@ export function pickNext(due: ReviewCard[], random: () => number = Math.random):
 export type Verdict =
   | { kind: "correct"; move: BookMove }
   | { kind: "other-line"; move: BookMove }
+  | { kind: "also-good" }
   | { kind: "wrong" };
 
 export function judge({ position, accepted }: ReviewCard, san: string): Verdict {
   const correct = accepted.find((move) => move.san === san);
   if (correct) return { kind: "correct", move: correct };
   const other = position.moves.find((move) => move.san === san);
-  return other ? { kind: "other-line", move: other } : { kind: "wrong" };
+  if (other) return { kind: "other-line", move: other };
+  return { kind: accepted.some((move) => move.alsoGood.includes(san)) ? "also-good" : "wrong" };
 }

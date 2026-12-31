@@ -1,11 +1,18 @@
 import { expect, it } from "vitest";
-import { START_FEN } from "./positions";
+import { courses } from "../data";
+import { START_FEN, replayLine } from "./positions";
 import { scoreFor, scoreText, scoreWords, whiteShare } from "./evals";
 
 it("finds a position whatever its move counters say", () => {
   expect(scoreFor(START_FEN)).toBeTypeOf("number");
   expect(scoreFor(START_FEN.replace("0 1", "7 30"))).toBe(scoreFor(START_FEN));
   expect(scoreFor("8/8/8/8/8/8/8/K1k5 w - - 0 1")).toBeUndefined();
+});
+
+it("keeps the bar full after checkmate", () => {
+  const mates = courses.flatMap((o) => o.lines).map((l) => replayLine(l).at(-1)!).filter(({ san }) => san.endsWith("#"));
+  expect(mates.length).toBeGreaterThan(0);
+  for (const { fen } of mates) expect(Math.abs(scoreFor(fen)!)).toBe(10_000);
 });
 
 it("fills the bar towards the better side", () => {

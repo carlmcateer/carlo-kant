@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { Bar } from "./components/Bar";
 import { Carlo } from "./teacher/Carlo";
-import { findLine, openings } from "./data";
+import { courses, findLine } from "./data";
 import { lineStatus } from "./progress/progress";
 import { useCanSave, useProgress } from "./progress/store";
 import { Home } from "./screens/Home";
@@ -41,7 +41,7 @@ function Screen({ hash }: { hash: string }) {
   if (name === "why") return <Why />;
   if (name === "settings") return <Settings />;
   if (name === "opening") {
-    const opening = openings.find((o) => o.id === id);
+    const opening = courses.find((o) => o.id === id);
     if (opening) return <OpeningScreen opening={opening} />;
   }
   if (name === "line") {

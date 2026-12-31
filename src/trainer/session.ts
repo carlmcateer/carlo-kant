@@ -25,7 +25,8 @@ export type Lesson = {
 
 export type Feedback =
   | { kind: "wrong"; played: string }
-  | { kind: "other-line"; played: string; source: string };
+  | { kind: "other-line"; played: string; source: string }
+  | { kind: "also-good"; played: string };
 
 export type Session = {
   phase: number;
@@ -146,6 +147,9 @@ export function reduce(lesson: Lesson, s: Session, action: Action): Session {
           .moves.filter((m) => m.lineId === lesson.line.id)
           .map((m) => m.openingName);
         return { ...s, feedback: { kind: "other-line", played: action.san, source: moveSource(other, mine) } };
+      }
+      if (lesson.line.moves[s.ply]!.alsoGood?.includes(action.san)) {
+        return { ...s, feedback: { kind: "also-good", played: action.san } };
       }
       return { ...s, clean: false, feedback: { kind: "wrong", played: action.san } };
     }

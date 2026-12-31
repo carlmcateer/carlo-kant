@@ -1,21 +1,27 @@
 // Fills src/data/evals.json with an engine score for every position in the lines.
 // Run "npm run evals" after adding or changing a line. It only asks for scores that are missing.
 import { readFile, writeFile } from "node:fs/promises";
+import { Chess } from "chess.js";
 import { runnerImport } from "vite";
 
 const file = new URL("../src/data/evals.json", import.meta.url);
 const { module } = await runnerImport("/src/data/index.ts");
 const { module: positions } = await runnerImport("/src/chess/positions.ts");
 
-const fens = new Map([[positions.evalKey(positions.START_FEN), positions.START_FEN]]);
-for (const opening of module.openings) {
+const fens = new Map();
+for (const opening of module.courses) {
   for (const line of opening.lines) {
-    for (const { fen } of positions.replayLine(line)) fens.set(positions.evalKey(fen), fen);
+    for (const { before, fen } of positions.replayLine(line)) {
+      fens.set(positions.evalKey(before), before);
+      fens.set(positions.evalKey(fen), fen);
+    }
   }
 }
 
 /** The Stockfish score that Lichess has stored, in hundredths of a pawn from White's side. A forced mate counts as 100 pawns. */
 async function ask(fen) {
+  // The game is over, so there is nothing to ask. The side to move has lost.
+  if (new Chess(fen).isCheckmate()) return fen.split(" ")[1] === "w" ? -10_000 : 10_000;
   const response = await fetch(`https://lichess.org/api/cloud-eval?${new URLSearchParams({ fen })}`, {
     signal: AbortSignal.timeout(15_000),
   });

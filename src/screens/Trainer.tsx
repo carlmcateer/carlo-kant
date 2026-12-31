@@ -8,7 +8,7 @@ import { Carlo } from "../teacher/Carlo";
 import { wellDone } from "../teacher/lines";
 import type { Mood } from "../teacher/sprite";
 import { useMotion } from "../theme/look";
-import { START_FEN, isMyMove, moveLabel, toSan } from "../chess/positions";
+import { isMyMove, moveLabel, toSan } from "../chess/positions";
 import { book } from "../data";
 import type { Line, Opening } from "../data/types";
 import { isLearned, learnedMoves, lineStatus, recordLine } from "../progress/progress";
@@ -51,7 +51,7 @@ export function Trainer({ opening, line, fromStart }: Props) {
   const { ply, feedback, hint, clean } = session;
   const next = lesson.steps[ply];
   const last = lesson.steps[ply - 1];
-  const fen = last?.fen ?? START_FEN;
+  const fen = last?.fen ?? next!.before;
   const canBack = backTarget(lesson, session) !== null;
 
   // The opponent answers after a short pause, long enough to see my own move land.
@@ -163,7 +163,9 @@ export function Trainer({ opening, line, fromStart }: Props) {
         <h2>{phase.chunk === 0 ? line.name : `Part ${phase.chunk + 1}`}</h2>
         <p>
           {phase.chunk === 0
-            ? "Watch me play the first moves. Then it's your turn."
+            ? line.start
+              ? `${line.start.note} Watch me first.`
+              : "Watch me play the first moves. Then it's your turn."
             : `We carry on after ${moveLabel(ply - 1, last!.san)}. Watch the next moves, then it's your turn.`}
         </p>
       </>
@@ -192,6 +194,13 @@ export function Trainer({ opening, line, fromStart }: Props) {
             {feedback.played} belongs to the {feedback.source}. Find the move for the {line.name}. This does not count
             as a mistake.
           </p>
+        </>
+      );
+    } else if (feedback?.kind === "also-good") {
+      text = (
+        <>
+          <h2>{feedback.played} is good too.</h2>
+          <p>This lesson plays a different move. Can you find it? This does not count as a mistake.</p>
         </>
       );
     } else if (myTurn && phase.kind === "guided") {

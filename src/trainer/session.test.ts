@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Opening } from "../data/types";
-import { book, openings } from "../data";
+import { book, courses, openings } from "../data";
 import { START_FEN, buildBook, hasPiece, toSan } from "../chess/positions";
 import { splitChunks } from "./chunks";
 import {
@@ -58,7 +58,7 @@ describe("phases", () => {
   });
 
   it("can take every line from the first demo to a clean full run", () => {
-    for (const { side, lines } of openings) {
+    for (const { side, lines } of courses) {
       for (const line of lines) {
         const l = createLesson(line, side, book);
         let s = startPhase(l, 0);
@@ -110,6 +110,16 @@ describe("playing", () => {
     const fixed = run(lesson, wrong, { type: "play", san: "e4" });
     expect(fixed).toMatchObject({ ply: 1, feedback: null, clean: false });
     expect(finish(lesson, fixed).clean).toBe(false);
+  });
+
+  it("asks again after an equally good move, without counting a mistake", () => {
+    const kingH6 = courses.flatMap((o) => o.lines).find((l) => l.id === "greek-gift-king-h6")!;
+    const l = createLesson(kingH6, "white", book);
+    const atFork = { ...startPhase(l, l.phases.length - 1), ply: 4 };
+    const other = run(l, atFork, { type: "play", san: "Qd3" });
+    expect(other).toMatchObject({ ply: 4, clean: true, feedback: { kind: "also-good", played: "Qd3" } });
+    expect(run(l, other, { type: "play", san: "Nxf7+" })).toMatchObject({ ply: 5, clean: true, feedback: null });
+    expect(run(l, other, { type: "play", san: "a3" })).toMatchObject({ clean: false, feedback: { kind: "wrong" } });
   });
 
   it("gives two hints, which also stop the run being clean", () => {

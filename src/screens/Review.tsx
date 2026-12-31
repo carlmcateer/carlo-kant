@@ -60,6 +60,7 @@ function Question({ question, due, onNext }: QuestionProps) {
   const [hint, setHint] = useState(0);
   const [wrong, setWrong] = useState<string | null>(null);
   const [otherLine, setOtherLine] = useState<BookMove | null>(null);
+  const [alsoGood, setAlsoGood] = useState<string | null>(null);
   const [solved, setSolved] = useState<BookMove | null>(null);
   const fen = solved?.fen ?? position.fen;
   const answer = accepted[0]!;
@@ -85,11 +86,10 @@ function Question({ question, due, onNext }: QuestionProps) {
       return true;
     }
     if (wrong !== null) return false;
-    if (verdict.kind === "other-line") {
-      setOtherLine(verdict.move);
-    } else {
+    setOtherLine(verdict.kind === "other-line" ? verdict.move : null);
+    setAlsoGood(verdict.kind === "also-good" ? san : null);
+    if (verdict.kind === "wrong") {
       save(gradeFor({ wrong: true, hinted: hint > 0 }));
-      setOtherLine(null);
       setWrong(san);
     }
     return false;
@@ -115,8 +115,8 @@ function Question({ question, due, onNext }: QuestionProps) {
       <section className="panel">
         <div className="note">
           <Carlo
-            mood={solved ? "happy" : wrong !== null ? "oops" : otherLine || hint > 0 ? "think" : "calm"}
-            says={`${solved?.san} ${wrong} ${otherLine?.san} ${hint}`}
+            mood={solved ? "happy" : wrong !== null ? "oops" : otherLine || alsoGood !== null || hint > 0 ? "think" : "calm"}
+            says={`${solved?.san} ${wrong} ${otherLine?.san} ${alsoGood} ${hint}`}
           >
             {solved ? (
               <>
@@ -140,6 +140,11 @@ function Question({ question, due, onNext }: QuestionProps) {
                   {otherLine.san} belongs to the {moveSource(otherLine, openingNames)}, which you have not learned yet. Try again. This does
                   not count as a mistake.
                 </p>
+              </>
+            ) : alsoGood !== null ? (
+              <>
+                <h2>{alsoGood} is good too.</h2>
+                <p>Your lines play a different move here. Can you find it? This does not count as a mistake.</p>
               </>
             ) : (
               <>

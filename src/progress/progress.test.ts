@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { book, openings } from "../data";
+import { book, courses, openings, tactics } from "../data";
 import { gradeCard, newCard } from "../review/cards";
 import { addMissingCards, emptyProgress, isTaught, lineStatus, lineToContinue, parseProgress, recordLine } from "./progress";
 import { OLD_STORAGE_KEY, STORAGE_KEY, UNREADABLE_KEY, createStore } from "./store";
@@ -47,6 +47,11 @@ describe("continue", () => {
     expect(lineToContinue(p, openings)?.line).toBe(caro.lines[0]);
     p = recordLine(p, caro.lines[0]!.id, all(caro.lines[0]!), later);
     expect(lineToContinue(p, openings)?.line).toBe(main);
+  });
+
+  it("offers the openings before the tactics", () => {
+    const p = openings.flatMap((o) => o.lines).reduce((q, l) => recordLine(q, l.id, all(l), now), emptyProgress());
+    expect(lineToContinue(p, courses)?.line).toBe(tactics[0]!.lines[0]);
   });
 
   it("offers nothing once every line is learned", () => {

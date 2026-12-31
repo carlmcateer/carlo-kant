@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Opening } from "../data/types";
-import { book, openings } from "../data";
+import { book, courses } from "../data";
 import { buildBook, positionId } from "../chess/positions";
 import { addMissingCards, emptyProgress, recordLine } from "../progress/progress";
 import { gradeCard, gradeFor, newCard } from "./cards";
@@ -37,7 +37,7 @@ describe("cards", () => {
   });
 
   it("makes one card per position once every line is learned, all on my turn", () => {
-    const ids = openings.flatMap((o) => o.lines.map((l) => l.id));
+    const ids = courses.flatMap((o) => o.lines.map((l) => l.id));
     const cards = reviewCards(learn(ids, emptyProgress(), book), book);
     expect(cards).toHaveLength(book.size);
     for (const { position } of cards) expect(position.fen.split(" ")[1]).toBe(position.side[0]);
@@ -65,6 +65,14 @@ describe("answers", () => {
 
   it("lets me retry a move from a line I have not learned", () => {
     expect(judge(cardFor(["a"]), "Bc4").kind).toBe("other-line");
+  });
+
+  it("lets me retry an equally good move", () => {
+    const b = buildBook(courses);
+    const cards = reviewCards(learn(["greek-gift-king-h6"], emptyProgress(), b), b);
+    const card = cards.find(({ accepted }) => accepted[0]!.san === "Nxf7+")!;
+    expect(judge(card, "Qd3").kind).toBe("also-good");
+    expect(judge(card, "a3").kind).toBe("wrong");
   });
 
   it("grades the first attempt", () => {

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { book, openings, questions } from "../data";
+import { book, courses, questions } from "../data";
 import { emptyProgress, parseProgress, recordLine } from "../progress/progress";
 import { reviewCards } from "../review/queue";
 import { answer, buildQuestions, nextDue, openQuestions, pickRound, ROUND_SIZE, shuffle } from "./questions";
 
 const now = new Date("2030-01-01T12:00:00Z");
 const later = (minutes: number) => new Date(now.getTime() + minutes * 60_000);
-const line = (id: string) => openings.flatMap((o) => o.lines).find((l) => l.id === id)!;
+const line = (id: string) => courses.flatMap((o) => o.lines).find((l) => l.id === id)!;
 const finished = (id: string, known = line(id).moves.length) => recordLine(emptyProgress(), id, { known }, now);
 const first = () => 0;
 
@@ -18,7 +18,7 @@ describe("the questions", () => {
   });
 
   it("has wrong answers in one place only for a move that several lines share", () => {
-    const written = openings.flatMap((o) => o.lines).flatMap((l) => l.moves).filter((move) => move.notWhy);
+    const written = courses.flatMap((o) => o.lines).flatMap((l) => l.moves).filter((move) => move.notWhy);
     expect(questions).toHaveLength(written.length);
   });
 

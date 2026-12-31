@@ -14,9 +14,9 @@ export type Step = Squares & {
 
 export const START_FEN = new Chess().fen();
 
-/** Plays a line from the starting position. Throws if a move is illegal. */
+/** Plays a line from where it begins. Throws if a move is illegal. */
 export function replayLine(line: Line): Step[] {
-  const game = new Chess();
+  const game = new Chess(line.start?.fen);
   return line.moves.map(({ san }) => {
     const move = game.move(san);
     return { san: move.san, from: move.from, to: move.to, before: move.before, fen: move.after };
@@ -68,6 +68,7 @@ export function positionId(side: Side, fen: string): string {
 export type BookMove = Squares & {
   san: string;
   note: string;
+  alsoGood: string[];
   fen: string;
   /** How many moves come before it in its line. */
   index: number;
@@ -109,13 +110,14 @@ export function buildBook(openings: Opening[]): Book {
           book.set(id, position);
         }
         const { san, from, to, fen } = step;
-        const note = line.moves[i]!.note;
+        const { note, alsoGood = [] } = line.moves[i]!;
         position.moves.push({
           san,
           from,
           to,
           fen,
           note,
+          alsoGood,
           index: i,
           lineId: line.id,
           lineName: line.name,
